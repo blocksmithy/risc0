@@ -309,6 +309,13 @@ impl ProverServer for DevModeProver {
         fake_recursion(None)
     }
 
+    fn identity_bls(
+        &self,
+        _a: &SuccinctReceipt<ReceiptClaim>,
+    ) -> Result<SuccinctReceipt<ReceiptClaim>> {
+        fake_recursion(None)
+    }
+
     fn compress(&self, opts: &ProverOpts, receipt: &Receipt) -> Result<Receipt> {
         ensure!(opts.dev_mode(), ERR_DEV_MODE_DISABLED);
         ensure_dev_mode_allowed!();

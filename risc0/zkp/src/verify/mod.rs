@@ -18,6 +18,10 @@ mod fri;
 mod merkle;
 mod read_iop;
 
+// TEMP (compile-gated `fixture-dump`): re-export the Merkle-opening dump arming hook.
+#[cfg(feature = "fixture-dump")]
+pub use merkle::arm_merkle_dump;
+
 use alloc::{vec, vec::Vec};
 use core::{
     cell::{RefCell, RefMut},
@@ -343,6 +347,15 @@ impl<'a, F: Field> Verifier<'a, F> {
         }
         assert_eq!(eval_u.len(), num_taps, "Miscalculated capacity for eval_us");
 
+        // TEMP DEEP-ALI validity trace (compile-gated `fixture-dump`); remove before upstream. Dumps
+        // eval_u (the tap interpolations at z·back_one^back) for the in-circuit eval_u KAT.
+        #[cfg(feature = "fixture-dump")]
+        if merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+            for (i, e) in eval_u.iter().enumerate() {
+                tracing::error!("VV_EVALU {i} {:?}", e.to_u32_words());
+            }
+        }
+
         // Compute the core constraint polynomial.
         // I.e. the set of all constraints mixed by poly_mix
         #[cfg(not(target_os = "zkvm"))]
@@ -378,6 +391,16 @@ impl<'a, F: Field> Verifier<'a, F> {
         let three = F::Elem::from_u64(3);
         check *= (F::ExtElem::from_subfield(&three) * z).pow(self.tot_cycles) - F::ExtElem::ONE;
         trace_if_enabled!("Check = {check:?}");
+        // TEMP DEEP-ALI validity trace (compile-gated `fixture-dump`); remove before upstream.
+        // result = poly_ext(poly_mix,eval_u); check = the check-poly reconstruction; asserted equal.
+        #[cfg(feature = "fixture-dump")]
+        if merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+            tracing::error!("VV_RESULT {:?}", result.to_u32_words());
+            tracing::error!("VV_CHECK {:?}", check.to_u32_words());
+            tracing::error!("VV_POLYMIX {:?}", poly_mix.to_u32_words());
+            tracing::error!("VV_Z {:?}", z.to_u32_words());
+            tracing::error!("VV_BACKONE {:?}", back_one.to_u32_words());
+        }
         if check != result {
             tracing::debug!("check != result");
             return Err(VerificationError::InvalidProof);

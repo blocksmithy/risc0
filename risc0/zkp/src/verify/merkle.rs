@@ -22,6 +22,23 @@ use crate::{
     verify::{read_iop::ReadIOP, VerificationError},
 };
 
+// TEMP instrumentation (compile-gated behind the `fixture-dump` feature; OFF by default so the
+// production verify path is pristine): dump the first real Merkle opening for cross-language
+// validation of the gnark MerkleVerify. The dump fires only while ARMED (set by the test
+// immediately before the poseidon_bls verify), so it cannot capture an unrelated poseidon2 opening
+// from inner-receipt self-verification during proving. Remove entirely before upstreaming.
+#[cfg(feature = "fixture-dump")]
+static MERKLE_DUMPED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+#[cfg(feature = "fixture-dump")]
+pub static MERKLE_DUMP_ARMED: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+/// TEMP: arm the Merkle opening dump (see MERKLE_DUMP_ARMED).
+#[cfg(feature = "fixture-dump")]
+pub fn arm_merkle_dump() {
+    MERKLE_DUMP_ARMED.store(true, core::sync::atomic::Ordering::SeqCst);
+}
+
 /// A struct against which we verify merkle branches, consisting of the
 /// parameters of the Merkle tree and top - the vector of hash values in the top
 /// row of the tree, above which we verify only once.
@@ -156,6 +173,19 @@ impl<'a> MerkleTreeVerifier<'a> {
         let out: &[F::Elem] = iop.read_field_elem_slice(self.params.col_size)?;
         // Get the hash at the leaf of the tree by hashing these field elements.
         let mut cur = hashfn.hash_elem_slice(out);
+        // TEMP fixture instrumentation, compile-gated behind `fixture-dump` (remove before upstream).
+        // When the feature is off, none of this compiles — the production verify path is pristine.
+        #[cfg(feature = "fixture-dump")]
+        let dump_armed = MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst);
+        // Capture the pre-fold leaf hash / index only when armed (the fold below mutates cur/idx).
+        #[cfg(feature = "fixture-dump")]
+        let (dbg_leaf_hash, dbg_orig_idx) = if dump_armed {
+            (*cur, idx)
+        } else {
+            (Digest::ZERO, 0)
+        };
+        #[cfg(feature = "fixture-dump")]
+        let mut dbg_sibs: alloc::vec::Vec<Digest> = alloc::vec::Vec::new();
         // Shift idx to start of the row
         idx += self.params.row_size;
         while idx >= 2 * self.params.top_size {
@@ -170,6 +200,10 @@ impl<'a> MerkleTreeVerifier<'a> {
             if !hashfn.is_digest_valid(other) {
                 tracing::debug!("merkle proof node read from iop is invalid");
                 return Err(VerificationError::ReceiptFormatError);
+            }
+            #[cfg(feature = "fixture-dump")]
+            if dump_armed {
+                dbg_sibs.push(*other);
             }
             // Now ascend to the parent index, and compute the hash there.
             idx /= 2;
@@ -186,6 +220,24 @@ impl<'a> MerkleTreeVerifier<'a> {
         } else {
             &self.rest[self.params.idx_to_rest(idx)]
         };
+        #[cfg(feature = "fixture-dump")]
+        if dump_armed && !MERKLE_DUMPED.swap(true, core::sync::atomic::Ordering::SeqCst) {
+            tracing::error!(
+                "DUMP_MERKLE row_size={} top_size={} idx={}",
+                self.params.row_size,
+                self.params.top_size,
+                dbg_orig_idx
+            );
+            tracing::error!("DUMP_LEAFHASH {}", dbg_leaf_hash);
+            for s in &dbg_sibs {
+                tracing::error!("DUMP_SIB {}", s);
+            }
+            for d in self.top.iter() {
+                tracing::error!("DUMP_TOP {}", d);
+            }
+            tracing::error!("DUMP_ROOT {}", self.root());
+            tracing::error!("DUMP_PRESENT {}", present_hash);
+        }
         if *present_hash == *cur {
             Ok(out)
         } else {

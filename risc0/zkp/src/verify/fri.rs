@@ -94,6 +94,16 @@ where
         bit_reverse(&mut data_ext);
         *goal = self.poly_eval(&data_ext, round.mix * inv_wk);
 
+        // TEMP FRI fold-goal trace (compile-gated `fixture-dump`); remove before upstream.
+        #[cfg(feature = "fixture-dump")]
+        if super::merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+            tracing::error!(
+                "FRI_GOAL {:?} group={group} quot={quot} rpo2={root_po2} mix={:?}",
+                goal.to_u32_words(),
+                round.mix.to_u32_words()
+            );
+        }
+
         *pos = group;
         Ok(())
     }
@@ -141,6 +151,11 @@ where
             let mut pos = self.iop().random_bits(log2_ceil(orig_domain)) as usize;
             // Do the 'inner' verification for this index
             let mut goal = inner(pos)?;
+            // TEMP FRI goal0 (DEEP value entering round 0) trace (compile-gated); remove before upstream.
+            #[cfg(feature = "fixture-dump")]
+            if super::merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+                tracing::error!("FRI_GOAL0 pos={pos} goal={:?}", goal.to_u32_words());
+            }
             // Verify the per-round proofs
             for round in &mut rounds {
                 self.verify_query(round, &mut pos, &mut goal)?;
@@ -155,6 +170,16 @@ where
                 )
             }));
             let fx = self.poly_eval(poly_buf.as_slice(), F::ExtElem::from_subfield(&x));
+            // TEMP FRI final-check trace (compile-gated); remove before upstream.
+            #[cfg(feature = "fixture-dump")]
+            if super::merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+                tracing::error!(
+                    "FRI_FINAL pos={pos} x={:?} fx={:?} goal={:?}",
+                    x.to_u32_words(),
+                    fx.to_u32_words(),
+                    goal.to_u32_words()
+                );
+            }
             if fx != goal {
                 return Err(VerificationError::InvalidProof);
             }

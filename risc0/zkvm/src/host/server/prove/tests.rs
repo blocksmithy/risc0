@@ -38,6 +38,8 @@ fn prove_nothing(kind: ReceiptKind) -> ProveInfo {
         ReceiptKind::Composite => prove_nothing_composite(),
         ReceiptKind::Succinct => prove_nothing_succinct(),
         ReceiptKind::Groth16 => prove_nothing_groth16(),
+        // Groth16Bls requires the external `groth16bls` prover; not exercised by this in-proc helper.
+        ReceiptKind::Groth16Bls => unimplemented!("Groth16Bls is proven by the external groth16bls binary"),
     }
 }
 

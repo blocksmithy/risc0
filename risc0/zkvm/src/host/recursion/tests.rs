@@ -12,19 +12,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use std::{collections::VecDeque, sync::LazyLock};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    sync::LazyLock,
+};
 
 use anyhow::Result;
 use risc0_binfmt::{tagged_struct, PovwJobId, PovwLogId};
-use risc0_circuit_recursion::CircuitImpl;
+use risc0_circuit_recursion::{control_id::BLS_IDENTITY_CONTROL_ID, CircuitImpl};
 use risc0_zkp::{
     adapter::{CircuitInfo, PROOF_SYSTEM_INFO},
-    core::digest::{digest, Digest, DIGEST_SHORTS},
+    core::{
+        digest::{digest, Digest, DIGEST_SHORTS},
+        hash::poseidon_bls::PoseidonBlsHashSuite,
+    },
     field::baby_bear::BabyBearElem,
 };
 use risc0_zkvm_methods::{multi_test::MultiTestSpec, MULTI_TEST_ELF, MULTI_TEST_ID};
 
-use super::{identity_p254, join, lift, prove::zkr, MerkleGroup, Prover};
+use super::{identity_bls, identity_p254, join, lift, prove::zkr, MerkleGroup, Prover};
 use crate::{
     claim::Unknown,
     default_prover, get_prover_server,
@@ -332,6 +338,123 @@ fn test_recursion_lift_join_identity_p254_e2e() {
 
     let compressed_receipt = Receipt::new(InnerReceipt::Succinct(compressed), journal.bytes);
     compressed_receipt.verify(MULTI_TEST_ID).unwrap();
+}
+
+#[test_log::test]
+fn test_recursion_lift_join_identity_bls_e2e() {
+    // Prove the base case
+    let (_journal, segments) = BUSY_LOOP_SEGMENTS.clone();
+
+    // Lift and join them all (and verify)
+    tracing::info!("Proving lift");
+    let mut compressed = lift(&segments[0]).unwrap();
+    let ctx = VerifierContext::default();
+    for receipt in &segments[1..] {
+        tracing::info!("Proving lift");
+        let rec_receipt = lift(receipt).unwrap();
+        rec_receipt.verify_integrity_with_context(&ctx).unwrap();
+        tracing::info!("Proving join");
+        compressed = join(&compressed, &rec_receipt).unwrap();
+        compressed.verify_integrity_with_context(&ctx).unwrap();
+    }
+
+    // Re-prove the recursion receipt with Poseidon-over-BLS12-381-Fr.
+    let bls_receipt = identity_bls(&compressed).expect("identity_bls prover failed");
+    assert_eq!(bls_receipt.control_id, BLS_IDENTITY_CONTROL_ID);
+
+    // Verify the BLS-hashed succinct receipt round-trips. The verifier parameters mirror those
+    // baked in by `identity_bls`: the outer control_root is the single-leaf Merkle root of
+    // BLS_IDENTITY_CONTROL_ID under poseidon_bls, and the inner root is the standard
+    // poseidon2 ALLOWED_CONTROL_ROOT.
+    let verifier_parameters = SuccinctReceiptVerifierParameters {
+        control_root: MerkleGroup::new(vec![BLS_IDENTITY_CONTROL_ID])
+            .unwrap()
+            .calc_root(PoseidonBlsHashSuite::new_suite().hashfn.as_ref()),
+        inner_control_root: Some(ALLOWED_CONTROL_ROOT),
+        ..Default::default()
+    };
+    bls_receipt
+        .verify_integrity_with_context(
+            &VerifierContext::empty()
+                .with_suites(BTreeMap::from([(
+                    "poseidon_bls".to_string(),
+                    PoseidonBlsHashSuite::new_suite(),
+                )]))
+                .with_succinct_verifier_parameters(verifier_parameters),
+        )
+        .expect("identity_bls receipt failed to verify");
+    tracing::info!("identity_bls round-trip OK; control_id = {:?}", bls_receipt.control_id);
+}
+
+/// Dumps a real identity_bls Succinct-BLS receipt as a cross-language test fixture for the
+/// gnark verifier. Writes seal.bin (Vec<u32> little-endian) + journal.bin (and prints the KAT) to
+/// stark-to-snark-bls/testdata/identity_bls/. Run with:
+/// `cargo test -p risc0-zkvm --features prove,fixture-dump dump_identity_bls_fixture -- --nocapture`
+/// (TEMP; gated by `fixture-dump` because it arms the verify-side instrumentation. Remove before upstream.)
+#[cfg(feature = "fixture-dump")]
+#[test_log::test]
+fn dump_identity_bls_fixture() {
+    let (journal, segments) = BUSY_LOOP_SEGMENTS.clone();
+    let mut compressed = lift(&segments[0]).unwrap();
+    for receipt in &segments[1..] {
+        let rec = lift(receipt).unwrap();
+        compressed = join(&compressed, &rec).unwrap();
+    }
+    let bls = identity_bls(&compressed).expect("identity_bls prover failed");
+
+    // Verify the BLS receipt here (no inner-receipt verification happens in this test), so the
+    // FIRST MerkleTreeVerifier::verify() call — captured by the DUMP_* instrumentation — is a
+    // poseidon_bls opening, not an inner poseidon2 one.
+    let verifier_parameters = SuccinctReceiptVerifierParameters {
+        control_root: MerkleGroup::new(vec![BLS_IDENTITY_CONTROL_ID])
+            .unwrap()
+            .calc_root(PoseidonBlsHashSuite::new_suite().hashfn.as_ref()),
+        inner_control_root: Some(ALLOWED_CONTROL_ROOT),
+        ..Default::default()
+    };
+    // Arm the Merkle-opening dump so it captures THIS (poseidon_bls) verification's first
+    // opening, not any poseidon2 opening from inner-receipt self-verification during proving.
+    risc0_zkp::verify::arm_merkle_dump();
+    bls.verify_integrity_with_context(
+        &VerifierContext::empty()
+            .with_suites(BTreeMap::from([(
+                "poseidon_bls".to_string(),
+                PoseidonBlsHashSuite::new_suite(),
+            )]))
+            .with_succinct_verifier_parameters(verifier_parameters),
+    )
+    .expect("bls receipt verify failed");
+
+    // Dev tool: set RISC0_BLS_FIXTURE_DIR to the directory to write seal.bin / journal.bin into
+    // (the gnark verifier's testdata). Skipped when unset so normal test runs don't write files.
+    let Ok(dir) = std::env::var("RISC0_BLS_FIXTURE_DIR") else {
+        eprintln!("set RISC0_BLS_FIXTURE_DIR to dump the identity_bls fixture; skipping");
+        return;
+    };
+    let dir = std::path::Path::new(&dir);
+    std::fs::create_dir_all(dir).unwrap();
+
+    let seal_bytes: Vec<u8> = bls.seal.iter().flat_map(|w| w.to_le_bytes()).collect();
+    std::fs::write(dir.join("seal.bin"), &seal_bytes).unwrap();
+
+    let claim_digest = bls.claim.digest();
+    let outer_root = MerkleGroup::new(vec![BLS_IDENTITY_CONTROL_ID])
+        .unwrap()
+        .calc_root(PoseidonBlsHashSuite::new_suite().hashfn.as_ref());
+    let meta = format!(
+        "seal_len_u32 = {}\nclaim_digest = {}\ncontrol_id = {}\ninner_control_root = {}\nouter_control_root = {}\njournal_len = {}\n",
+        bls.seal.len(),
+        claim_digest,
+        bls.control_id,
+        ALLOWED_CONTROL_ROOT,
+        outer_root,
+        journal.bytes.len(),
+    );
+    std::fs::write(dir.join("journal.bin"), &journal.bytes).unwrap();
+    tracing::info!("wrote identity_bls fixture ({} seal words) to {dir:?}", bls.seal.len());
+    // Print (don't persist) the KAT values: when the seal is regenerated, copy claim_digest into the
+    // hardcoded constants in go/stark/claim_test.go and risc0/groth16/src/verify_bls.rs tests.
+    println!("FIXTURE KAT (update test constants from these):\n{meta}");
 }
 
 #[test_log::test]

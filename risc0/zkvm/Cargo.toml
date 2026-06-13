@@ -141,6 +141,9 @@ features = ["client", "prove", "getrandom", "std", "unstable"]
 
 [features]
 circuit_debug = ["risc0-zkp/circuit_debug"]
+# TEMP (stark-to-snark-bls): enables the KAT fixture-dump instrumentation (verify-side traces + the
+# dump_identity_bls_fixture test). OFF by default; `make kat-regen` enables it. Remove before upstream.
+fixture-dump = ["risc0-zkp/fixture-dump"]
 client = [
   "dep:bincode",
   "dep:bytes",

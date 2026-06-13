@@ -12397,3 +12397,118 @@ impl PolyExt<BabyBear> for CircuitImpl {
         DEF.step::<BabyBear>(mix, u, args)
     }
 }
+
+// TEMP table dumper (fixture generation only; remove before upstream). Serializes the DEEP-ALI
+// `poly_ext` step program (DEF) and the `taps` register/combo table — both compile-time static —
+// to JSON for the in-circuit gnark verifier's table-driven interpreter. Pure (no seal), so it is
+// deterministic and independent of any proving run.
+#[cfg(test)]
+mod dump_tables {
+    use super::DEF;
+    use crate::taps::TAPSET;
+    use risc0_zkp::adapter::PolyExtStep;
+
+    // Provenance recorded in each dumped table; update the pin when bumping risc0.
+    const SOURCE: &str =
+        "risc0 v3.0.5 recursion circuit: taps::TAPSET + poly_ext::DEF (dump_polyext_and_taps)";
+
+    #[test]
+    fn dump_polyext_and_taps() {
+        // Dev tool: set POLYEXT_DUMP_DIR to the directory to write the static DEEP-ALI tables into
+        // (e.g. the gnark verifier's testdata). Skipped when unset so normal `cargo test` is a no-op.
+        let Ok(out_dir) = std::env::var("POLYEXT_DUMP_DIR") else {
+            eprintln!("set POLYEXT_DUMP_DIR to dump poly_ext/taps tables; skipping");
+            return;
+        };
+        let out_dir = out_dir.as_str();
+        // --- poly_ext DEF: one compact array per step, opcode-tagged. ---
+        let mut steps = String::from("[");
+        for (i, op) in DEF.block.iter().enumerate() {
+            if i != 0 {
+                steps.push(',');
+            }
+            let s = match op {
+                PolyExtStep::Const(x) => format!("[0,{x}]"),
+                PolyExtStep::ConstExt(a, b, c, d) => format!("[1,{a},{b},{c},{d}]"),
+                PolyExtStep::Get(t) => format!("[2,{t}]"),
+                PolyExtStep::GetGlobal(base, off) => format!("[3,{base},{off}]"),
+                PolyExtStep::Add(a, b) => format!("[4,{a},{b}]"),
+                PolyExtStep::Sub(a, b) => format!("[5,{a},{b}]"),
+                PolyExtStep::Mul(a, b) => format!("[6,{a},{b}]"),
+                PolyExtStep::True => "[7]".to_string(),
+                PolyExtStep::AndEqz(chain, inner) => format!("[8,{chain},{inner}]"),
+                PolyExtStep::AndCond(chain, cond, inner) => format!("[9,{chain},{cond},{inner}]"),
+                _ => panic!("unhandled PolyExtStep variant at block index {i}"),
+            };
+            steps.push_str(&s);
+        }
+        steps.push(']');
+        let polyext = format!(
+            "{{\"_source\":\"{SOURCE}\",\"ret\":{},\"block\":{}}}",
+            DEF.ret, steps
+        );
+        std::fs::write(format!("{out_dir}/polyext_def.json"), polyext).unwrap();
+
+        // --- taps: per-register {group, offset, combo_id, size, backs} + scalar table params. ---
+        let mut regs = String::from("[");
+        for (i, reg) in TAPSET.regs().enumerate() {
+            if i != 0 {
+                regs.push(',');
+            }
+            let mut backs = String::from("[");
+            for k in 0..reg.size() {
+                if k != 0 {
+                    backs.push(',');
+                }
+                backs.push_str(&reg.back(k).to_string());
+            }
+            backs.push(']');
+            regs.push_str(&format!(
+                "{{\"group\":{},\"offset\":{},\"combo\":{},\"size\":{},\"backs\":{}}}",
+                reg.group(),
+                reg.offset(),
+                reg.combo_id(),
+                reg.size(),
+                backs
+            ));
+        }
+        regs.push(']');
+
+        let join = |xs: &[u16]| {
+            xs.iter()
+                .map(|v| v.to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        // CHECK_SIZE = INV_RATE * EXT_SIZE = 4 * 4 (verify/mod.rs:146).
+        let taps = format!(
+            "{{\"_source\":\"{SOURCE}\",\"tap_size\":{},\"check_size\":16,\"combos_count\":{},\"reg_count\":{},\
+             \"tot_combo_backs\":{},\"combo_begin\":[{}],\"combo_taps\":[{}],\
+             \"group_begin\":[{}],\"group_names\":[\"accum\",\"code\",\"data\"],\"regs\":{}}}",
+            TAPSET.tap_size(),
+            TAPSET.combos_size(),
+            TAPSET.reg_count(),
+            TAPSET.tot_combo_backs,
+            join(TAPSET.combo_begin),
+            join(TAPSET.combo_taps),
+            TAPSET
+                .group_begin
+                .iter()
+                .map(|v| v.to_string())
+                .collect::<Vec<_>>()
+                .join(","),
+            regs
+        );
+        std::fs::write(format!("{out_dir}/taps.json"), taps).unwrap();
+
+        // Sanity: coeff_u length the verifier reads == tap_size + check_size.
+        assert_eq!(TAPSET.tap_size() + 16, 659);
+        assert_eq!(TAPSET.reg_count(), 163);
+        println!(
+            "dumped poly_ext DEF ({} steps, ret={}) + taps ({} regs)",
+            DEF.block.len(),
+            DEF.ret,
+            TAPSET.reg_count()
+        );
+    }
+}

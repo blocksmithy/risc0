@@ -61,19 +61,24 @@ pub enum ReceiptKind {
     ///
     /// Composite receipts are made up of a receipt for every segment in a zkVM execution, and
     /// every assumption. They are linear in size with respect to the execution length.
-    Composite,
+    Composite = 0,
 
     /// Request that a [SuccinctReceipt][crate::SuccinctReceipt] be generated.
     ///
     /// Succinct receipts are constant in size, with respect to the execution length.
     ///
-    Succinct,
+    Succinct = 1,
 
     /// Request that a [Groth16Receipt][crate::Groth16Receipt] be generated.
     ///
     /// Groth16 receipts are proven using Groth16, are constant in size, and are the smallest
     /// available receipt format. A Groth16 receipt can be serialized to a few hundred bytes.
-    Groth16,
+    Groth16 = 2,
+
+    /// Request that a BLS12-381 [Groth16Receipt][crate::Groth16Receipt] be generated (the
+    /// `identity_bls` path), for Cardano settlement. Like [Self::Groth16] but over BLS12-381, so
+    /// it carries no BN254 dependency. Proven by the external `groth16bls` (gnark) prover.
+    Groth16Bls = 3,
 }
 
 impl Default for ProverOpts {
@@ -163,6 +168,19 @@ impl ProverOpts {
             hashfn: "poseidon2".to_string(),
             prove_guest_errors: false,
             receipt_kind: ReceiptKind::Groth16,
+            control_ids: ALLOWED_CONTROL_IDS.to_vec(),
+            max_segment_po2: DEFAULT_MAX_PO2,
+            dev_mode: crate::is_dev_mode_enabled_via_environment(),
+        }
+    }
+
+    /// Choose the prover that generates BLS12-381 Groth16 receipts (the `identity_bls` path), for
+    /// Cardano settlement. Constant size and BN254-free. Proven by the external `groth16bls` prover.
+    pub fn groth16_bls() -> Self {
+        Self {
+            hashfn: "poseidon2".to_string(),
+            prove_guest_errors: false,
+            receipt_kind: ReceiptKind::Groth16Bls,
             control_ids: ALLOWED_CONTROL_IDS.to_vec(),
             max_segment_po2: DEFAULT_MAX_PO2,
             dev_mode: crate::is_dev_mode_enabled_via_environment(),

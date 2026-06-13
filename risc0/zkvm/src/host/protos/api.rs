@@ -750,6 +750,7 @@ pub enum ReceiptKind {
     Composite = 0,
     Succinct = 1,
     Groth16 = 2,
+    Groth16Bls = 3,
 }
 impl ReceiptKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -761,6 +762,7 @@ impl ReceiptKind {
             ReceiptKind::Composite => "COMPOSITE",
             ReceiptKind::Succinct => "SUCCINCT",
             ReceiptKind::Groth16 => "GROTH16",
+            ReceiptKind::Groth16Bls => "GROTH16_BLS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -769,6 +771,7 @@ impl ReceiptKind {
             "COMPOSITE" => Some(Self::Composite),
             "SUCCINCT" => Some(Self::Succinct),
             "GROTH16" => Some(Self::Groth16),
+            "GROTH16_BLS" => Some(Self::Groth16Bls),
             _ => None,
         }
     }

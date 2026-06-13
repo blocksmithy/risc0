@@ -23,7 +23,7 @@ use std::{
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use risc0_binfmt::read_sha_halfs;
 use risc0_circuit_recursion::{
-    control_id::BN254_IDENTITY_CONTROL_ID,
+    control_id::{BLS_IDENTITY_CONTROL_ID, BN254_IDENTITY_CONTROL_ID},
     prove::{DigestKind, RecursionReceipt},
     CircuitImpl,
 };
@@ -363,6 +363,48 @@ pub fn identity_p254(
     let opts = ProverOpts::succinct()
         .with_hashfn("poseidon_254".to_string())
         .with_control_ids(vec![BN254_IDENTITY_CONTROL_ID]);
+    let mut prover = Prover::new_identity(inner, opts)?;
+    let receipt = prover.prover.run()?;
+    let claim =
+        MaybePruned::Value(ReceiptClaim::decode(&mut receipt.out_stream())?).merge(&inner.claim)?;
+
+    // Include an inclusion proof for control_id to allow verification against a root.
+    let hashfn = prover.opts.hash_suite()?.hashfn;
+    let control_inclusion_proof = prover.control_inclusion_proof()?;
+    let control_root = control_inclusion_proof.root(&prover.control_id, hashfn.as_ref());
+    let params = SuccinctReceiptVerifierParameters {
+        control_root,
+        inner_control_root: Some(inner.control_root()?),
+        proof_system_info: PROOF_SYSTEM_INFO,
+        circuit_info: CircuitImpl::CIRCUIT_INFO,
+    };
+
+    Ok(SuccinctReceipt {
+        seal: receipt.seal,
+        hashfn: prover.opts.hashfn.clone(),
+        control_id: prover.control_id,
+        control_inclusion_proof,
+        claim,
+        verifier_parameters: params.digest(),
+    })
+}
+
+/// Prove the verification of a recursion receipt using the Poseidon-over-BLS12-381-Fr hash
+/// function for FRI.
+///
+/// The BLS analogue of [identity_p254]: it re-proves the inner Succinct receipt so that the
+/// STARK's Merkle commitments and Fiat-Shamir transcript use Poseidon over the BLS12-381 scalar
+/// field. This is the last step before a Groth16-over-BLS12-381 wrap, where verifying a STARK
+/// produced with Poseidon over the BLS12-381 base field is far cheaper (native hashing) than
+/// verifying one produced with Poseidon over BabyBear.
+pub fn identity_bls(
+    inner: &SuccinctReceipt<ReceiptClaim>,
+) -> Result<SuccinctReceipt<ReceiptClaim>> {
+    tracing::debug!("identity_bls");
+
+    let opts = ProverOpts::succinct()
+        .with_hashfn("poseidon_bls".to_string())
+        .with_control_ids(vec![BLS_IDENTITY_CONTROL_ID]);
     let mut prover = Prover::new_identity(inner, opts)?;
     let receipt = prover.prover.run()?;
     let claim =

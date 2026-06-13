@@ -77,6 +77,11 @@ impl<'a, F: Field> ReadIOP<'a, F> {
     }
 
     pub fn commit(&mut self, digest: &Digest) {
+        // TEMP transcript-trace instrumentation (compile-gated `fixture-dump`); remove before upstream.
+        #[cfg(feature = "fixture-dump")]
+        if super::merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+            tracing::error!("TR_COMMIT {}", digest);
+        }
         self.rng.mix(digest);
     }
 
@@ -94,16 +99,31 @@ impl<'a, F: Field> ReadIOP<'a, F> {
 
     /// Get a cryptographically uniform u32
     pub fn random_bits(&mut self, bits: usize) -> u32 {
-        self.rng.random_bits(bits)
+        let r = self.rng.random_bits(bits);
+        #[cfg(feature = "fixture-dump")]
+        if super::merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+            tracing::error!("TR_BITS {bits} {r}");
+        }
+        r
     }
 
     /// Get a cryptographically uniform field element
     pub fn random_elem(&mut self) -> F::Elem {
-        self.rng.random_elem()
+        let r = self.rng.random_elem();
+        #[cfg(feature = "fixture-dump")]
+        if super::merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+            tracing::error!("TR_ELEM {:?}", r.to_u32_words());
+        }
+        r
     }
 
     /// Get a cryptographically uniform extension field element
     pub fn random_ext_elem(&mut self) -> F::ExtElem {
-        self.rng.random_ext_elem()
+        let r = self.rng.random_ext_elem();
+        #[cfg(feature = "fixture-dump")]
+        if super::merkle::MERKLE_DUMP_ARMED.load(core::sync::atomic::Ordering::SeqCst) {
+            tracing::error!("TR_EXT {:?}", r.to_u32_words());
+        }
+        r
     }
 }

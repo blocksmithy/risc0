@@ -28,6 +28,10 @@ pub const ALLOWED_CONTROL_ROOT: Digest = digest!("{}");
 /// Control ID for the identity recursion programs (ZKR), using Poseidon over the BN254 scalar field.
 pub const BN254_IDENTITY_CONTROL_ID: Digest = digest!("{}");
 
+/// Control ID for the identity recursion program (ZKR), using Poseidon over the BLS12-381 scalar
+/// field (the BLS analogue of [BN254_IDENTITY_CONTROL_ID]).
+pub const BLS_IDENTITY_CONTROL_ID: Digest = digest!("{}");
+
 /// Control IDs for included recursion programs (ZKRs), using Poseidon2 over BabyBear.
 pub const POSEIDON2_CONTROL_IDS: [(&str, Digest); {}] = [{}];
 

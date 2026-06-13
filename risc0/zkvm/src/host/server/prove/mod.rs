@@ -25,7 +25,7 @@ use std::rc::Rc;
 
 use anyhow::{anyhow, bail, ensure, Result};
 use risc0_core::field::baby_bear::{BabyBear, Elem, ExtElem};
-use risc0_groth16::prove::shrink_wrap;
+use risc0_groth16::prove::{shrink_wrap, shrink_wrap_bls};
 use risc0_zkp::hal::{CircuitHal, Hal};
 
 use self::{dev_mode::DevModeProver, prover_impl::ProverImpl};
@@ -33,8 +33,9 @@ use crate::{
     claim::{receipt::UnionClaim, Unknown},
     host::prove_info::ProveInfo,
     receipt::{
-        CompositeReceipt, Groth16Receipt, Groth16ReceiptVerifierParameters, InnerAssumptionReceipt,
-        InnerReceipt, SegmentReceipt, SuccinctReceipt,
+        CompositeReceipt, Groth16BlsReceiptVerifierParameters, Groth16Receipt,
+        Groth16ReceiptVerifierParameters, InnerAssumptionReceipt, InnerReceipt, SegmentReceipt,
+        SuccinctReceipt,
     },
     sha::Digestible,
     ExecutorEnv, PreflightResults, ProverOpts, Receipt, ReceiptClaim, ReceiptKind, Segment,
@@ -166,6 +167,13 @@ pub trait ProverServer: private::Sealed {
         a: &SuccinctReceipt<ReceiptClaim>,
     ) -> Result<SuccinctReceipt<ReceiptClaim>>;
 
+    /// Convert a [SuccinctReceipt] with a Poseidon hash function that uses the BLS12-381 scalar
+    /// field, re-proving with the `identity_bls` recursion program (for the Cardano Groth16 path).
+    fn identity_bls(
+        &self,
+        a: &SuccinctReceipt<ReceiptClaim>,
+    ) -> Result<SuccinctReceipt<ReceiptClaim>>;
+
     /// Compress a [CompositeReceipt] into a single [SuccinctReceipt].
     ///
     /// A [CompositeReceipt] may contain an arbitrary number of receipts assembled into
@@ -204,6 +212,27 @@ pub trait ProverServer: private::Sealed {
         })
     }
 
+    /// Compress a [SuccinctReceipt] into a BLS12-381 [Groth16Receipt] (the `identity_bls` path).
+    /// Re-proves with `identity_bls`, then runs the external `groth16bls` prover via
+    /// [shrink_wrap_bls]. The resulting seal is the Cardano-v2 proof bytes.
+    fn succinct_to_groth16_bls(
+        &self,
+        receipt: &SuccinctReceipt<ReceiptClaim>,
+        dev: bool,
+    ) -> Result<Groth16Receipt<ReceiptClaim>> {
+        let ident_receipt = self.identity_bls(receipt)?;
+        let seal_bytes = ident_receipt.get_seal_bytes();
+        let wrapped = shrink_wrap_bls(&seal_bytes, dev)?;
+        // Bind the receipt to the verifying key the prover ACTUALLY used (returned by the prover),
+        // not a frozen constant — so a verifier configured with a different key fails closed.
+        let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(wrapped.vk);
+        Ok(Groth16Receipt {
+            seal: wrapped.proof,
+            claim: receipt.claim.clone(),
+            verifier_parameters: params.digest(),
+        })
+    }
+
     /// Compress a receipt into one with a smaller representation.
     ///
     /// The requested target representation is determined by the [ReceiptKind] specified on the
@@ -228,6 +257,15 @@ pub trait ProverServer: private::Sealed {
                         receipt.journal.bytes.clone(),
                     ))
                 }
+                ReceiptKind::Groth16Bls => {
+                    let succinct_receipt = self.composite_to_succinct(inner)?;
+                    let groth16_receipt =
+                        self.succinct_to_groth16_bls(&succinct_receipt, opts.dev_mode())?;
+                    Ok(Receipt::new(
+                        InnerReceipt::Groth16Bls(groth16_receipt),
+                        receipt.journal.bytes.clone(),
+                    ))
+                }
             },
             InnerReceipt::Succinct(inner) => match opts.receipt_kind {
                 ReceiptKind::Composite | ReceiptKind::Succinct => Ok(receipt.clone()),
@@ -238,10 +276,28 @@ pub trait ProverServer: private::Sealed {
                         receipt.journal.bytes.clone(),
                     ))
                 }
+                ReceiptKind::Groth16Bls => {
+                    let groth16_receipt = self.succinct_to_groth16_bls(inner, opts.dev_mode())?;
+                    Ok(Receipt::new(
+                        InnerReceipt::Groth16Bls(groth16_receipt),
+                        receipt.journal.bytes.clone(),
+                    ))
+                }
             },
             InnerReceipt::Groth16(_) => match opts.receipt_kind {
                 ReceiptKind::Composite | ReceiptKind::Succinct | ReceiptKind::Groth16 => {
                     Ok(receipt.clone())
+                }
+                ReceiptKind::Groth16Bls => {
+                    bail!("cannot convert a BN254 Groth16 receipt to a BLS12-381 Groth16 receipt")
+                }
+            },
+            InnerReceipt::Groth16Bls(_) => match opts.receipt_kind {
+                ReceiptKind::Composite | ReceiptKind::Succinct | ReceiptKind::Groth16Bls => {
+                    Ok(receipt.clone())
+                }
+                ReceiptKind::Groth16 => {
+                    bail!("cannot convert a BLS12-381 Groth16 receipt to a BN254 Groth16 receipt")
                 }
             },
             InnerReceipt::Fake(_) => {
@@ -384,6 +440,9 @@ where
                 ),
                 InnerAssumptionReceipt::Groth16(_) => bail!(
                     "compressing composite receipts with Groth16 receipt assumptions is not supported"
+                ),
+                InnerAssumptionReceipt::Groth16Bls(_) => bail!(
+                    "compressing composite receipts with Groth16Bls receipt assumptions is not supported"
                 )
             },
         )

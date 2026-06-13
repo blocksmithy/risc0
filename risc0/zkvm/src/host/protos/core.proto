@@ -40,6 +40,8 @@ message InnerReceipt {
     SuccinctReceipt succinct = 2;
     FakeReceipt fake = 3;
     Groth16Receipt groth16 = 4;
+    // A Groth16 receipt over BLS12-381 (the identity_bls path). Same message as groth16.
+    Groth16Receipt groth16_bls = 5;
   }
 }
 

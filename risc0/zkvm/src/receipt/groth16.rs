@@ -18,7 +18,9 @@ use anyhow::Result;
 use borsh::{BorshDeserialize, BorshSerialize};
 use derive_more::Debug;
 use risc0_binfmt::{tagged_struct, Digestible};
-use risc0_circuit_recursion::control_id::{ALLOWED_CONTROL_ROOT, BN254_IDENTITY_CONTROL_ID};
+use risc0_circuit_recursion::control_id::{
+    ALLOWED_CONTROL_ROOT, BLS_IDENTITY_CONTROL_ID, BN254_IDENTITY_CONTROL_ID,
+};
 use risc0_groth16::{Verifier, VerifyingKey};
 use risc0_zkp::core::hash::sha::Sha256;
 use risc0_zkp::{core::digest::Digest, verify::VerificationError};
@@ -107,6 +109,41 @@ impl<Claim> Groth16Receipt<Claim> {
         Ok(())
     }
 
+    /// Verify the integrity of this receipt as a BLS12-381 Groth16 (`identity_bls`) receipt: the
+    /// seal is the Cardano-v2 proof bytes, and the 5 public inputs are recomputed from the claim
+    /// (control_root / claim_digest splits + the BLS identity control id), then checked with the
+    /// native [risc0_groth16::verify_bls] verifier.
+    pub fn verify_integrity_bls_with_context(
+        &self,
+        ctx: &VerifierContext,
+    ) -> Result<(), VerificationError>
+    where
+        Claim: Digestible + core::fmt::Debug,
+    {
+        let params = ctx
+            .groth16_bls_verifier_parameters
+            .as_ref()
+            .ok_or(VerificationError::VerifierParametersMissing)?;
+
+        if params.digest::<sha::Impl>() != self.verifier_parameters {
+            return Err(VerificationError::VerifierParametersMismatch {
+                expected: params.digest::<sha::Impl>(),
+                received: self.verifier_parameters,
+            });
+        }
+
+        risc0_groth16::verify_bls::verify_bls_receipt(
+            &self.seal,
+            &params.control_root,
+            &self.claim.digest::<sha::Impl>(),
+            &params.bls_control_id,
+            &params.verifying_key,
+        )
+        .map_err(|_| VerificationError::InvalidProof)?;
+
+        Ok(())
+    }
+
     /// Prunes the claim, retaining its digest, and converts into a [Groth16Receipt] with an unknown
     /// claim type. Can be used to get receipts of a uniform type across heterogeneous claims.
     pub fn into_unknown(self) -> Groth16Receipt<Unknown>
@@ -185,9 +222,57 @@ impl Default for Groth16ReceiptVerifierParameters {
     }
 }
 
+/// Verifier parameters used to verify a BLS12-381 Groth16 (`identity_bls`) receipt.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct Groth16BlsReceiptVerifierParameters {
+    /// Control root with which the receipt is expected to verify.
+    pub control_root: Digest,
+    /// Control ID, calculated with Poseidon over the BLS12-381 scalar field, with which the receipt
+    /// is expected to verify.
+    pub bls_control_id: Digest,
+    /// BLS12-381 Groth16 verifying key (Cardano-v2 bytes) with which the receipt is expected to
+    /// verify.
+    #[debug("{} bytes", verifying_key.len())]
+    pub verifying_key: Vec<u8>,
+}
+
+impl Groth16BlsReceiptVerifierParameters {
+    /// Construct parameters for the default `identity_bls` control root + control id, bound to the
+    /// given BLS12-381 verifying key (Cardano-v2 bytes). The prover stamps the receipt with the
+    /// digest of THIS key, so a relying party that configures a different key fails closed.
+    ///
+    /// There is intentionally no `Default`: pre-ceremony there is no trusted BLS verifying key, so a
+    /// verifier must obtain the correct key from a trusted source (the ceremony, packaged with the
+    /// verifier) and install it via [VerifierContext::with_groth16_bls_verifier_parameters]. For dev
+    /// integration the explicit, clearly-insecure [risc0_groth16::verify_bls::DEV_VERIFYING_KEY] may
+    /// be passed here.
+    pub fn with_verifying_key(verifying_key: Vec<u8>) -> Self {
+        Self {
+            control_root: ALLOWED_CONTROL_ROOT,
+            bls_control_id: BLS_IDENTITY_CONTROL_ID,
+            verifying_key,
+        }
+    }
+}
+
+impl Digestible for Groth16BlsReceiptVerifierParameters {
+    /// Hash the [Groth16BlsReceiptVerifierParameters] to get a digest of the struct.
+    fn digest<S: Sha256>(&self) -> Digest {
+        tagged_struct::<S>(
+            "risc0.Groth16BlsReceiptVerifierParameters",
+            &[
+                self.control_root,
+                self.bls_control_id,
+                *S::hash_bytes(&self.verifying_key),
+            ],
+            &[],
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Groth16ReceiptVerifierParameters;
+    use super::{Groth16BlsReceiptVerifierParameters, Groth16ReceiptVerifierParameters};
     use crate::sha::Digestible;
     use risc0_zkp::core::digest::digest;
 
@@ -200,6 +285,20 @@ mod tests {
         assert_eq!(
             Groth16ReceiptVerifierParameters::default().digest(),
             digest!("73c457ba541936f0d907daf0c7253a39a9c5c427c225ba7709e44702d3c6eedc")
+        );
+    }
+
+    // Pin the digest of the BLS params over the (INSECURE, fixed) dev verifying key. This detects an
+    // accidental change to the dev VK bytes or the tagged-struct encoding, and must be consciously
+    // updated when the Phase-2 ceremony VK replaces the dev key.
+    #[test]
+    fn groth16_bls_receipt_verifier_parameters_is_stable() {
+        let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
+            risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
+        );
+        assert_eq!(
+            params.digest(),
+            digest!("6d1dda441917540125a2ddbc88c90be8817642f682fe052251d17b87ed2e15a1")
         );
     }
 }
