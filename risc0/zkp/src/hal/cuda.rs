@@ -36,7 +36,7 @@ use crate::{
         digest::Digest,
         hash::{
             poseidon2::Poseidon2HashSuite, poseidon_254::Poseidon254HashSuite,
-            sha::Sha256HashSuite, HashSuite,
+            poseidon_bls::PoseidonBlsHashSuite, sha::Sha256HashSuite, HashSuite,
         },
         log2_ceil,
     },
@@ -221,6 +221,55 @@ impl CudaHash for CudaHashPoseidon254 {
     }
 }
 
+/// CUDA hashing for Poseidon over the BLS12-381 scalar field (`poseidon_bls`), used by
+/// the `identity_bls` recursion step. The device kernels live in
+/// `risc0/sys/kernels/zkp/cuda/supra/poseidon_bls.{cuh,_constants.cuh}` and are a direct
+/// port of the CPU permutation, so GPU and CPU produce identical Merkle roots.
+pub struct CudaHashPoseidonBls {
+    suite: HashSuite<BabyBear>,
+}
+
+impl CudaHash for CudaHashPoseidonBls {
+    fn new() -> Self {
+        CudaHashPoseidonBls {
+            suite: PoseidonBlsHashSuite::new_suite(),
+        }
+    }
+
+    fn hash_fold(&self, io: &BufferImpl<Digest>, output_size: usize) {
+        let err = unsafe {
+            let input = io.as_device_ptr_with_offset(2 * output_size);
+            let output = io.as_device_ptr_with_offset(output_size);
+            sppark_poseidon_bls_fold(output, input, output_size)
+        };
+        if err.code != 0 {
+            panic!("Failure during hash_fold bls: {err}");
+        }
+    }
+
+    fn hash_rows(&self, output: &BufferImpl<Digest>, matrix: &BufferImpl<BabyBearElem>) {
+        let row_size = output.size();
+        let col_size = matrix.size() / output.size();
+        assert_eq!(matrix.size(), col_size * row_size);
+
+        let err = unsafe {
+            sppark_poseidon_bls_rows(
+                output.as_device_ptr(),
+                matrix.as_device_ptr(),
+                row_size,
+                col_size.try_into().unwrap(),
+            )
+        };
+        if err.code != 0 {
+            panic!("Failure during hash_rows bls: {err}");
+        }
+    }
+
+    fn get_hash_suite(&self) -> &HashSuite<BabyBear> {
+        &self.suite
+    }
+}
+
 pub struct CudaHal<Hash: CudaHash + ?Sized> {
     pub max_threads: u32,
     hash: Option<Box<Hash>>,
@@ -231,6 +280,7 @@ pub struct CudaHal<Hash: CudaHash + ?Sized> {
 pub type CudaHalSha256 = CudaHal<CudaHashSha256>;
 pub type CudaHalPoseidon2 = CudaHal<CudaHashPoseidon2>;
 pub type CudaHalPoseidon254 = CudaHal<CudaHashPoseidon254>;
+pub type CudaHalPoseidonBls = CudaHal<CudaHashPoseidonBls>;
 
 struct RawBuffer {
     name: &'static str,
@@ -451,6 +501,7 @@ impl CudaHal<dyn CudaHash> {
         let hash_suite_box = match &hash_suite.name[..] {
             "poseidon2" => Box::new(CudaHashPoseidon2::new()) as Box<dyn CudaHash>,
             "poseidon254" => Box::new(CudaHashPoseidon254::new()) as Box<dyn CudaHash>,
+            "poseidon_bls" => Box::new(CudaHashPoseidonBls::new()) as Box<dyn CudaHash>,
             "sha-256" => Box::new(CudaHashSha256::new()) as Box<dyn CudaHash>,
             other => bail!("unsupported hash_fn {other}"),
         };
@@ -1052,7 +1103,7 @@ impl<CH: CudaHash + ?Sized> Hal for CudaHal<CH> {
 mod tests {
     use test_log::test;
 
-    use super::{CudaHalPoseidon2, CudaHalSha256};
+    use super::{CudaHalPoseidon2, CudaHalPoseidonBls, CudaHalSha256};
     use crate::hal::testutil;
 
     #[test]
@@ -1094,6 +1145,19 @@ mod tests {
     #[test]
     fn hash_fold_poseidon2() {
         testutil::hash_fold(CudaHalPoseidon2::new());
+    }
+
+    // GPU-vs-CPU differential for the poseidon_bls kernels: DualHal runs the CPU HAL (same
+    // poseidon_bls suite) alongside the GPU HAL and asserts every hash_rows/hash_fold output
+    // matches. This is the correctness anchor for the hand-written BLS CUDA permutation.
+    #[test]
+    fn hash_rows_poseidon_bls() {
+        testutil::hash_rows(CudaHalPoseidonBls::new());
+    }
+
+    #[test]
+    fn hash_fold_poseidon_bls() {
+        testutil::hash_fold(CudaHalPoseidonBls::new());
     }
 
     #[test]

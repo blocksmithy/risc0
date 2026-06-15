@@ -1,5 +1,6 @@
 #include <ff/alt_bn128.hpp>
 #include <ff/baby_bear.hpp>
+#include <ff/bls12-381.hpp>
 #include <util/gpu_t.cuh>
 #include <util/rusterror.h>
 
@@ -8,6 +9,7 @@
 
 #include "poseidon2.cuh"
 #include "poseidon254.cuh"
+#include "poseidon_bls.cuh"
 
 extern "C" RustError::by_value
 sppark_poseidon2_fold(poseidon_out_t* d_out, const poseidon_in_t* d_in, size_t num_hashes) {
@@ -120,6 +122,52 @@ sppark_poseidon254_rows(alt_bn128::fr_t* d_out, const fr_t* d_in, size_t count, 
 
   try {
     _poseidon254_rows<<<num_blocks, block_size, 0, gpu>>>(d_out, d_in, count, col_size);
+
+    CUDA_OK(cudaGetLastError());
+
+    gpu.sync();
+  } catch (const cuda_error& e) {
+    gpu.sync();
+    return RustError{e.code(), e.what()};
+  }
+
+  return RustError{cudaSuccess};
+}
+
+extern "C" RustError::by_value
+sppark_poseidon_bls_fold(bls12_381::fr_t* d_out, const bls12_381::fr_t* d_in, size_t num_hashes) {
+  const gpu_t& gpu = select_gpu();
+
+  size_t block_size = 512;
+  size_t num_blocks = gpu.sm_count();
+
+  compute_grid_block_size(num_hashes, block_size, num_blocks);
+
+  try {
+    _poseidon_bls_fold<<<num_blocks, block_size, 0, gpu>>>(d_out, d_in, num_hashes);
+
+    CUDA_OK(cudaGetLastError());
+
+    gpu.sync();
+  } catch (const cuda_error& e) {
+    gpu.sync();
+    return RustError{e.code(), e.what()};
+  }
+
+  return RustError{cudaSuccess};
+}
+
+extern "C" RustError::by_value
+sppark_poseidon_bls_rows(bls12_381::fr_t* d_out, const fr_t* d_in, size_t count, uint32_t col_size) {
+  const gpu_t& gpu = select_gpu();
+
+  size_t block_size = 512;
+  size_t num_blocks = gpu.sm_count();
+
+  compute_grid_block_size(count, block_size, num_blocks);
+
+  try {
+    _poseidon_bls_rows<<<num_blocks, block_size, 0, gpu>>>(d_out, d_in, count, col_size);
 
     CUDA_OK(cudaGetLastError());
 

@@ -577,11 +577,13 @@ fn compress(#[case] from: ReceiptKind, #[case] into: ReceiptKind) {
         ReceiptKind::Composite => match receipt.inner {
             InnerReceipt::Composite(_) | InnerReceipt::Succinct(_) | InnerReceipt::Groth16(_) => {}
             InnerReceipt::Fake { .. } => panic!("unexpected fake receipt"),
+            InnerReceipt::Groth16Bls(_) => panic!("unexpected groth16-bls receipt"),
         },
         ReceiptKind::Succinct => match receipt.inner {
             InnerReceipt::Succinct(_) | InnerReceipt::Groth16(_) => {}
             InnerReceipt::Composite(_) => panic!("expected receipt to be succinct or smaller"),
             InnerReceipt::Fake { .. } => panic!("unexpected fake receipt"),
+            InnerReceipt::Groth16Bls(_) => panic!("unexpected groth16-bls receipt"),
         },
         ReceiptKind::Groth16 => match receipt.inner {
             InnerReceipt::Groth16(_) => {}
@@ -589,7 +591,11 @@ fn compress(#[case] from: ReceiptKind, #[case] into: ReceiptKind) {
                 panic!("expected receipt to be groth16 or smaller")
             }
             InnerReceipt::Fake { .. } => panic!("unexpected fake receipt"),
+            InnerReceipt::Groth16Bls(_) => panic!("unexpected groth16-bls receipt"),
         },
+        // Groth16Bls requires the external groth16bls prover and is not part of this in-proc
+        // compress matrix (the #[case]s above never request it).
+        ReceiptKind::Groth16Bls => unreachable!("Groth16Bls is not exercised by these compress cases"),
     };
     receipt.verify(MULTI_TEST_ID).unwrap();
 }

@@ -71,6 +71,19 @@ extern "C" {
         col_size: u32,
     ) -> sppark::Error;
 
+    pub fn sppark_poseidon_bls_fold(
+        d_out: DevicePointer<u8>,
+        d_in: DevicePointer<u8>,
+        num_hashes: usize,
+    ) -> sppark::Error;
+
+    pub fn sppark_poseidon_bls_rows(
+        d_out: DevicePointer<u8>,
+        d_in: DevicePointer<u8>,
+        count: usize,
+        col_size: u32,
+    ) -> sppark::Error;
+
     pub fn supra_poly_divide(
         polynomial: DevicePointer<u8>,
         poly_size: usize,
