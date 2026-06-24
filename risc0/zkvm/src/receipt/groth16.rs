@@ -253,6 +253,16 @@ impl Groth16BlsReceiptVerifierParameters {
             verifying_key,
         }
     }
+
+    /// Construct parameters bound to the `small-ceremony-2026-06` production verifying key: the
+    /// 10-participant Phase-2 ceremony key embedded in `risc0_groth16` and used by `groth16bls` by
+    /// default. A receipt from the default prover verifies against these parameters without the
+    /// caller supplying a key.
+    pub fn small_ceremony_2026_06() -> Self {
+        Self::with_verifying_key(
+            risc0_groth16::verify_bls::SMALL_CEREMONY_2026_06_VERIFYING_KEY.to_vec(),
+        )
+    }
 }
 
 impl Digestible for Groth16BlsReceiptVerifierParameters {
