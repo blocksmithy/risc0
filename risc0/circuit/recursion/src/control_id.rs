@@ -21,42 +21,42 @@ pub const MIN_LIFT_PO2: usize = 14;
 /// Control IDs allowed in the default set of recursion programs. Includes control IDs for the base
 /// set of recursion programs, and each power-of-two of the rv32im circuit, using Poseidon2.
 pub const ALLOWED_CONTROL_IDS: &[Digest] = &[
-    digest!("0d79bc33b4760b4783cbb96fdc87724c7e0c463eb0ba1b2705d39f43c698bd2d"), // recursion identity.zkr
-    digest!("7a8f24092c34ed3eb81b3d0a0b796c588c615d3488ef9e61c21dbd1e4b83ea6e"), // recursion join.zkr
-    digest!("96cdf605f755f175a5661812810f2d491507c05f2ea4a83e4c3cad693d26651e"), // recursion join_povw.zkr
-    digest!("f74a894ff593584f65847630ead1a23af78c5f5fed2b61090866e01fa5767f12"), // recursion join_unwrap_povw.zkr
-    digest!("411fa636f2d364648f035174d3778d6340d9ae1dd648fc35657c173f01e27e5f"), // recursion lift_rv32im_v2_14.zkr
-    digest!("1ca3ca03030719064ba61b3125bdd326fc57f74e799ef860bdea6f3227381e16"), // recursion lift_rv32im_v2_15.zkr
-    digest!("c32b3627d2b3d60c64adf523a98bd16c0ff607471f3d6630d1f26d5e9406d841"), // recursion lift_rv32im_v2_16.zkr
-    digest!("c9b08054994f542a6310b00d9b6fc6528ed7bb6f4ca5476a686847127cdfdc5b"), // recursion lift_rv32im_v2_17.zkr
-    digest!("e7934a23ddce1423b425cf32aa23be29f48cd40e0b6ff9376dce6f3bf9d0bc35"), // recursion lift_rv32im_v2_18.zkr
-    digest!("8c2fdd36ede09a4b9d316a43c51f1160cbd8876659c5f35810c3a119c60d3843"), // recursion lift_rv32im_v2_19.zkr
-    digest!("34530b42028fb631c90e1226bb0e750d4b9b593840d45216f75dca449dac7734"), // recursion lift_rv32im_v2_20.zkr
-    digest!("fd84d83092a1e1244d423a26d89c892ab098b467c6d82229912deb26e37d2562"), // recursion lift_rv32im_v2_21.zkr
-    digest!("9d9dbf33535ab11f52a93839dfd23b352b7626009e81d9459fd04e488898ec6a"), // recursion lift_rv32im_v2_22.zkr
-    digest!("c6972402cc81bc6c1122e65aa7cf463f3ac3f477c7dd860582ca7420fc7b8b02"), // recursion lift_rv32im_v2_povw_14.zkr
-    digest!("2f6ea1104bdd5955faa135611e8f803e7b4461703b937e704da70955ec115467"), // recursion lift_rv32im_v2_povw_15.zkr
-    digest!("a7b55654228123448cd67c400d9bf80b4e54eb3997ee92103e900903b6578862"), // recursion lift_rv32im_v2_povw_16.zkr
-    digest!("2adab2445391035b21f255606a1ba060a7d5a64db5cdf13d9fda7f22a2853270"), // recursion lift_rv32im_v2_povw_17.zkr
-    digest!("58b27422240db834c08b8e6c12000c093efce8613263f05825c380009c41da48"), // recursion lift_rv32im_v2_povw_18.zkr
-    digest!("26c84437d3e26875b259880d0f29da47ed5ca869133637701d33fb15a83dce4b"), // recursion lift_rv32im_v2_povw_19.zkr
-    digest!("177fde1441dc735dbd6a58245d82b2036623ac41547dc345f1fd7c486ac51462"), // recursion lift_rv32im_v2_povw_20.zkr
-    digest!("eac3fb487080a62e6ff85d331dd72a4706e50e55c9cb842dea48d71e3e119a04"), // recursion lift_rv32im_v2_povw_21.zkr
-    digest!("0344cd54d62d2a1b6538b674d5aa141250ff4c5be08c6e3d16cb5e1de632252d"), // recursion lift_rv32im_v2_povw_22.zkr
-    digest!("53a7b23d07f99e5d5685e85874f5181e8486aa267a0ae607ffe9ba47c8bdda4a"), // recursion resolve.zkr
-    digest!("20ac6e29b1806a143b508414140e2e15e461f93e04e3830af39cca362b8f005d"), // recursion resolve_povw.zkr
-    digest!("ba1d7275d5840e4f998e2c5120810c0eb197e90219696e2a64dec7662aa3cb06"), // recursion resolve_unwrap_povw.zkr
-    digest!("7771415b778fea1923440e2eb22c4a1e1d7ada2d42cbe03d13402743c0988a31"), // recursion union.zkr
-    digest!("1688f04cca489638862dba455c1d5c561513f975c885a3491f0fe12df761c847"), // recursion unwrap_povw.zkr
+    digest!("a681c3606ce2056a11db411f92591859d4813317383d4f1fa166e91bc8fe5648"), // recursion identity.zkr
+    digest!("be90046f2f27635c10f4b440c21cec1ab9be7c0ceedbcb771be8e62a47b6ef4a"), // recursion join.zkr
+    digest!("7b3c9443ee71c5319e3a85667da1d34584bf7a5de3a71e409c87681d37f0b670"), // recursion join_povw.zkr
+    digest!("38e835163b7a1d2980ba686e13021c16adffa71af7533f46edfc7a634d78c21a"), // recursion join_unwrap_povw.zkr
+    digest!("9e9f8e566a45f36125dc976bd667261b7a9b7437a8f92149c423e263c53e6e6c"), // recursion lift_rv32im_v2_14.zkr
+    digest!("0ade565f320cba2d0b23003a6323424d3f3d3609bcdcca4c14ab492b15cae153"), // recursion lift_rv32im_v2_15.zkr
+    digest!("e1eba31fb23ce750e7f48433bec5d236ec0bf610a4ef876323be7a02b7b6f34a"), // recursion lift_rv32im_v2_16.zkr
+    digest!("e29185730ab1be06964c0a5fe6c45d2d3b86ab5dcdfd65035bcf7922fed00040"), // recursion lift_rv32im_v2_17.zkr
+    digest!("1b29d55d9d29fd0aa2aa510ef35e020b93513916ab11ae7423ab6f07f57b2630"), // recursion lift_rv32im_v2_18.zkr
+    digest!("74705674d091c55c1fb5f4698dd7475ab60ec610518e15511e2e124817ce0d48"), // recursion lift_rv32im_v2_19.zkr
+    digest!("aed42e431dbb0b18a0950638501e8e3b8553017440d1c7257f9d5a204f06a975"), // recursion lift_rv32im_v2_20.zkr
+    digest!("3e57713187cf563ce07d0504f781b03b2c28a51eba3f2e17f97883653d28cf29"), // recursion lift_rv32im_v2_21.zkr
+    digest!("e4e02930127ab85a4951403fbf2ad67401d3012255088939d85dd2175ff76f13"), // recursion lift_rv32im_v2_22.zkr
+    digest!("113bb23e3a9ba6593c1c13161a9b5919cbf50d57ac3e517072b480108a48ac5a"), // recursion lift_rv32im_v2_povw_14.zkr
+    digest!("f0ae31592076861ad3d8940846200114570f4534a2aedc3047ed3937beb81d3b"), // recursion lift_rv32im_v2_povw_15.zkr
+    digest!("8d034b0d27bd225191ed695711c82a2364d6cf0fc87838669f18316c4cc5b832"), // recursion lift_rv32im_v2_povw_16.zkr
+    digest!("fb0e0841e880bb36996a713f4243be1eb820e71874f9161bcfab8d44b406316f"), // recursion lift_rv32im_v2_povw_17.zkr
+    digest!("da914504ada7d014f79eea621dba4c22d202140c8116dd4e051a452ad9e1eb55"), // recursion lift_rv32im_v2_povw_18.zkr
+    digest!("b16cdc2d234451707fba0c51fc698b11ab27aa52400ade435074f42bacd7682e"), // recursion lift_rv32im_v2_povw_19.zkr
+    digest!("c68e380eefbc0633a61cbd0274624324c3528672e9476f2c0426021862f12d76"), // recursion lift_rv32im_v2_povw_20.zkr
+    digest!("46e47b41200a0c2c5825f021f3241519a8f32404a44df3472b69d6588b210a50"), // recursion lift_rv32im_v2_povw_21.zkr
+    digest!("a9a2032f7791b6015d813e2db22bee34d1a7541ac2a8371e37a8a207ab08144f"), // recursion lift_rv32im_v2_povw_22.zkr
+    digest!("f8d1a9137a554402c2d05f3508c41642dde583520e481319042a4655695f8a51"), // recursion resolve.zkr
+    digest!("bace71573d8ede518baea63d8abcc20e75e35067f01daa45b675260464f38506"), // recursion resolve_povw.zkr
+    digest!("2e4c4b5553ce1f454c03734c72a5f7180361cc17b49ab426c2c3a005b8dad709"), // recursion resolve_unwrap_povw.zkr
+    digest!("dd82c51235f2d871e1c95174ab99b96124fc8621d6e4666e58a4676385d1674e"), // recursion union.zkr
+    digest!("42bd680f1fd01b54cd9b12030c2b393a195fbb03b06b8b09c73ed84f663f4043"), // recursion unwrap_povw.zkr
 ];
 
 /// Root of the Merkle tree constructed from [ALLOWED_CONTROL_IDS], using Poseidon2.
 pub const ALLOWED_CONTROL_ROOT: Digest =
-    digest!("a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56");
+    digest!("e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d");
 
 /// Control ID for the identity recursion programs (ZKR), using Poseidon over the BN254 scalar field.
 pub const BN254_IDENTITY_CONTROL_ID: Digest =
-    digest!("c07a65145c3cb48b6101962ea607a4dd93c753bb26975cb47feb00d3666e4404");
+    digest!("de81d091ba14062acb5023b3b36deee95624e3fd47475cb7ff64aed5f9eac20a");
 
 /// Control ID for the identity recursion program (ZKR), using Poseidon over the BLS12-381 scalar
 /// field (the BLS analogue of [BN254_IDENTITY_CONTROL_ID]).
@@ -67,119 +67,119 @@ pub const BLS_IDENTITY_CONTROL_ID: Digest =
 pub const POSEIDON2_CONTROL_IDS: [(&str, Digest); 32] = [
     (
         "identity.zkr",
-        digest!("0d79bc33b4760b4783cbb96fdc87724c7e0c463eb0ba1b2705d39f43c698bd2d"),
+        digest!("a681c3606ce2056a11db411f92591859d4813317383d4f1fa166e91bc8fe5648"),
     ),
     (
         "join.zkr",
-        digest!("7a8f24092c34ed3eb81b3d0a0b796c588c615d3488ef9e61c21dbd1e4b83ea6e"),
+        digest!("be90046f2f27635c10f4b440c21cec1ab9be7c0ceedbcb771be8e62a47b6ef4a"),
     ),
     (
         "join_povw.zkr",
-        digest!("96cdf605f755f175a5661812810f2d491507c05f2ea4a83e4c3cad693d26651e"),
+        digest!("7b3c9443ee71c5319e3a85667da1d34584bf7a5de3a71e409c87681d37f0b670"),
     ),
     (
         "join_unwrap_povw.zkr",
-        digest!("f74a894ff593584f65847630ead1a23af78c5f5fed2b61090866e01fa5767f12"),
+        digest!("38e835163b7a1d2980ba686e13021c16adffa71af7533f46edfc7a634d78c21a"),
     ),
     (
         "lift_rv32im_v2_14.zkr",
-        digest!("411fa636f2d364648f035174d3778d6340d9ae1dd648fc35657c173f01e27e5f"),
+        digest!("9e9f8e566a45f36125dc976bd667261b7a9b7437a8f92149c423e263c53e6e6c"),
     ),
     (
         "lift_rv32im_v2_15.zkr",
-        digest!("1ca3ca03030719064ba61b3125bdd326fc57f74e799ef860bdea6f3227381e16"),
+        digest!("0ade565f320cba2d0b23003a6323424d3f3d3609bcdcca4c14ab492b15cae153"),
     ),
     (
         "lift_rv32im_v2_16.zkr",
-        digest!("c32b3627d2b3d60c64adf523a98bd16c0ff607471f3d6630d1f26d5e9406d841"),
+        digest!("e1eba31fb23ce750e7f48433bec5d236ec0bf610a4ef876323be7a02b7b6f34a"),
     ),
     (
         "lift_rv32im_v2_17.zkr",
-        digest!("c9b08054994f542a6310b00d9b6fc6528ed7bb6f4ca5476a686847127cdfdc5b"),
+        digest!("e29185730ab1be06964c0a5fe6c45d2d3b86ab5dcdfd65035bcf7922fed00040"),
     ),
     (
         "lift_rv32im_v2_18.zkr",
-        digest!("e7934a23ddce1423b425cf32aa23be29f48cd40e0b6ff9376dce6f3bf9d0bc35"),
+        digest!("1b29d55d9d29fd0aa2aa510ef35e020b93513916ab11ae7423ab6f07f57b2630"),
     ),
     (
         "lift_rv32im_v2_19.zkr",
-        digest!("8c2fdd36ede09a4b9d316a43c51f1160cbd8876659c5f35810c3a119c60d3843"),
+        digest!("74705674d091c55c1fb5f4698dd7475ab60ec610518e15511e2e124817ce0d48"),
     ),
     (
         "lift_rv32im_v2_20.zkr",
-        digest!("34530b42028fb631c90e1226bb0e750d4b9b593840d45216f75dca449dac7734"),
+        digest!("aed42e431dbb0b18a0950638501e8e3b8553017440d1c7257f9d5a204f06a975"),
     ),
     (
         "lift_rv32im_v2_21.zkr",
-        digest!("fd84d83092a1e1244d423a26d89c892ab098b467c6d82229912deb26e37d2562"),
+        digest!("3e57713187cf563ce07d0504f781b03b2c28a51eba3f2e17f97883653d28cf29"),
     ),
     (
         "lift_rv32im_v2_22.zkr",
-        digest!("9d9dbf33535ab11f52a93839dfd23b352b7626009e81d9459fd04e488898ec6a"),
+        digest!("e4e02930127ab85a4951403fbf2ad67401d3012255088939d85dd2175ff76f13"),
     ),
     (
         "lift_rv32im_v2_23.zkr",
-        digest!("817a4b13453eac5a4e67ea1bdcc0677681faa94e386bdd4b510429363685f067"),
+        digest!("b82a145643a1d22a79d0de679157405e389c8b410e5cea319f37941785eb1d36"),
     ),
     (
         "lift_rv32im_v2_24.zkr",
-        digest!("6c4f9e2ae5d3d5375956f608a54112418333ad2008052b059f3b500ba8df9d63"),
+        digest!("69d3ed45f0eb2e5b0ea083353e1aaa311121cc203fd20c237c505f5a7d8cf061"),
     ),
     (
         "lift_rv32im_v2_povw_14.zkr",
-        digest!("c6972402cc81bc6c1122e65aa7cf463f3ac3f477c7dd860582ca7420fc7b8b02"),
+        digest!("113bb23e3a9ba6593c1c13161a9b5919cbf50d57ac3e517072b480108a48ac5a"),
     ),
     (
         "lift_rv32im_v2_povw_15.zkr",
-        digest!("2f6ea1104bdd5955faa135611e8f803e7b4461703b937e704da70955ec115467"),
+        digest!("f0ae31592076861ad3d8940846200114570f4534a2aedc3047ed3937beb81d3b"),
     ),
     (
         "lift_rv32im_v2_povw_16.zkr",
-        digest!("a7b55654228123448cd67c400d9bf80b4e54eb3997ee92103e900903b6578862"),
+        digest!("8d034b0d27bd225191ed695711c82a2364d6cf0fc87838669f18316c4cc5b832"),
     ),
     (
         "lift_rv32im_v2_povw_17.zkr",
-        digest!("2adab2445391035b21f255606a1ba060a7d5a64db5cdf13d9fda7f22a2853270"),
+        digest!("fb0e0841e880bb36996a713f4243be1eb820e71874f9161bcfab8d44b406316f"),
     ),
     (
         "lift_rv32im_v2_povw_18.zkr",
-        digest!("58b27422240db834c08b8e6c12000c093efce8613263f05825c380009c41da48"),
+        digest!("da914504ada7d014f79eea621dba4c22d202140c8116dd4e051a452ad9e1eb55"),
     ),
     (
         "lift_rv32im_v2_povw_19.zkr",
-        digest!("26c84437d3e26875b259880d0f29da47ed5ca869133637701d33fb15a83dce4b"),
+        digest!("b16cdc2d234451707fba0c51fc698b11ab27aa52400ade435074f42bacd7682e"),
     ),
     (
         "lift_rv32im_v2_povw_20.zkr",
-        digest!("177fde1441dc735dbd6a58245d82b2036623ac41547dc345f1fd7c486ac51462"),
+        digest!("c68e380eefbc0633a61cbd0274624324c3528672e9476f2c0426021862f12d76"),
     ),
     (
         "lift_rv32im_v2_povw_21.zkr",
-        digest!("eac3fb487080a62e6ff85d331dd72a4706e50e55c9cb842dea48d71e3e119a04"),
+        digest!("46e47b41200a0c2c5825f021f3241519a8f32404a44df3472b69d6588b210a50"),
     ),
     (
         "lift_rv32im_v2_povw_22.zkr",
-        digest!("0344cd54d62d2a1b6538b674d5aa141250ff4c5be08c6e3d16cb5e1de632252d"),
+        digest!("a9a2032f7791b6015d813e2db22bee34d1a7541ac2a8371e37a8a207ab08144f"),
     ),
     (
         "lift_rv32im_v2_povw_23.zkr",
-        digest!("bd19f156d23811155241e10f7d03ab483949e5039a512d75b7e3da40fcb5490e"),
+        digest!("e26cb82479d95930bff62d6f917045236458cd69020ebf61e6b0892caa1c2105"),
     ),
     (
         "lift_rv32im_v2_povw_24.zkr",
-        digest!("7898f8140d13c04781c2073b2b28541dfa40f23fa824c30228b80b2601d7114a"),
+        digest!("f616ac0379d68d77db8c6f401156f51ab53441582fd2da4b9a1b4f53c536846b"),
     ),
     (
         "resolve.zkr",
-        digest!("53a7b23d07f99e5d5685e85874f5181e8486aa267a0ae607ffe9ba47c8bdda4a"),
+        digest!("f8d1a9137a554402c2d05f3508c41642dde583520e481319042a4655695f8a51"),
     ),
     (
         "resolve_povw.zkr",
-        digest!("20ac6e29b1806a143b508414140e2e15e461f93e04e3830af39cca362b8f005d"),
+        digest!("bace71573d8ede518baea63d8abcc20e75e35067f01daa45b675260464f38506"),
     ),
     (
         "resolve_unwrap_povw.zkr",
-        digest!("ba1d7275d5840e4f998e2c5120810c0eb197e90219696e2a64dec7662aa3cb06"),
+        digest!("2e4c4b5553ce1f454c03734c72a5f7180361cc17b49ab426c2c3a005b8dad709"),
     ),
     (
         "test_recursion_circuit.zkr",
@@ -187,11 +187,11 @@ pub const POSEIDON2_CONTROL_IDS: [(&str, Digest); 32] = [
     ),
     (
         "union.zkr",
-        digest!("7771415b778fea1923440e2eb22c4a1e1d7ada2d42cbe03d13402743c0988a31"),
+        digest!("dd82c51235f2d871e1c95174ab99b96124fc8621d6e4666e58a4676385d1674e"),
     ),
     (
         "unwrap_povw.zkr",
-        digest!("1688f04cca489638862dba455c1d5c561513f975c885a3491f0fe12df761c847"),
+        digest!("42bd680f1fd01b54cd9b12030c2b393a195fbb03b06b8b09c73ed84f663f4043"),
     ),
 ];
 
@@ -199,119 +199,119 @@ pub const POSEIDON2_CONTROL_IDS: [(&str, Digest); 32] = [
 pub const SHA256_CONTROL_IDS: [(&str, Digest); 32] = [
     (
         "identity.zkr",
-        digest!("d7ecd18c7d06fc468166147cf20869aa10f32e097a0c166146a5a62dd2d975ea"),
+        digest!("ed79a47144cc26a5a0c7b6fda9992471643a5aa14f04ded304b3456b7f282a0f"),
     ),
     (
         "join.zkr",
-        digest!("dc44002689aa7852410ad1c840388d66b8b9a2f6d0c4fb6b3ac6ec2ea17d9855"),
+        digest!("34440f0ed57b6d90d3a25d3528eb424fb655319c91df364687234880b4c773b7"),
     ),
     (
         "join_povw.zkr",
-        digest!("9e97b7ba610dc00ec2628d53274c303eb0d78e6e5c33ef118cf60a5135efa97f"),
+        digest!("3c74870ec4352fbe085debb68c5fff40a42d8cb5c4b63bc59e09835d0a2b60a9"),
     ),
     (
         "join_unwrap_povw.zkr",
-        digest!("8cae4f60f8b44780351ec5740118fcc348d8fa0d029f07d2c77a3f9239165319"),
+        digest!("7e147c2daac687fd1725897347baced9efb1b44602cccd7c7d5bcfe9b089dfba"),
     ),
     (
         "lift_rv32im_v2_14.zkr",
-        digest!("52d814fea0ff156f2b8b34f7c47d7bfb5c09c527d7907a8664bd95f104633852"),
+        digest!("463943d1c69cc903078826fe1e66d8d33e5d1ae609d4674862387bbd7a29469f"),
     ),
     (
         "lift_rv32im_v2_15.zkr",
-        digest!("ca0c7e2ffb7cc226f544dfbebd420a898ba1ec42cb6da27c1446f7dafc41c534"),
+        digest!("4506acc5b9cc9c69a1cbc668fe3dd3709fce3d98552f5d26a6de6d1e5e50d762"),
     ),
     (
         "lift_rv32im_v2_16.zkr",
-        digest!("b20d5da6ac0f4bface80e6f902cd0f77e3f5e3a8174379595ac74d6f052acae5"),
+        digest!("061b658a1d10645b4b361313c5c6a180b4af7eaa199ee704f28515ec89a8e948"),
     ),
     (
         "lift_rv32im_v2_17.zkr",
-        digest!("7e81c18847d0693f69eaffe6a43e3883f81f57ecea2b740a682870d9d810faaf"),
+        digest!("e454eaf5bed6eb3ce95d7dcbf5bcf9cfaca73c803e9fe479a12b63722ddbd3bd"),
     ),
     (
         "lift_rv32im_v2_18.zkr",
-        digest!("b8f1d3b165d1a9eab7c6c37d3e9583b9907af5ef847c90ca2e4d18c689897a95"),
+        digest!("1d0dec46fd10979f5cfb78c65f31118a1f4eb21bb2b9b830b38094b16c8a5e71"),
     ),
     (
         "lift_rv32im_v2_19.zkr",
-        digest!("9385cfb4c04bb8a7afca8b2d1bf083cb5d7d975d8a47b92f02710a81cd49d2cb"),
+        digest!("c13a37932dabcae5a46c14f6f1521e0b78e7e8ea8a2aaa94af56f6add370936b"),
     ),
     (
         "lift_rv32im_v2_20.zkr",
-        digest!("771619915ed607e737578315c855ba70c322ac02cfdd01da0e4d1bed4c51cb0d"),
+        digest!("dcda775fad66f33ea1d1d45746db6c3b2ea83aaa639fe4bd8d69690887573716"),
     ),
     (
         "lift_rv32im_v2_21.zkr",
-        digest!("c662b29a03a3475a3dae43ef30b0e4234a9e00d99b49d1f61d8ae91c7957a148"),
+        digest!("21552f647821c3f6203c4a486a913994964b3234a5bfea881b7d84d37053008f"),
     ),
     (
         "lift_rv32im_v2_22.zkr",
-        digest!("5d68f47ef1f5ab04588c370a79d1216eeec96c5d75fcf73af3a2a59b76bd2879"),
+        digest!("86c907ecdd22764bd6427246e858b4d1fb5d1bdb31dbfaed6909939f0fdeadc9"),
     ),
     (
         "lift_rv32im_v2_23.zkr",
-        digest!("bb5ced4a8480a2347cfa43125a9c5b165e2ff3bc99b42927d43f49d23d8b3208"),
+        digest!("f2ee3d49bc9bc2d65d662e36cc8901ac416b068325ff55b4117cc503225c593e"),
     ),
     (
         "lift_rv32im_v2_24.zkr",
-        digest!("3e6ac6e4ca5d76858edae7a4f080a2a34649ea6ce0870d0d77ec18b7299b1dbd"),
+        digest!("8928def1e7891c38f2247cff5b16703acd542c5e2ac8bda63cf2fe3768f93016"),
     ),
     (
         "lift_rv32im_v2_povw_14.zkr",
-        digest!("e5e64a61ebe66ad5361417b2c5b879f555567b8b27f24263b285fd2a44e9d879"),
+        digest!("3e20c48ec4ea60462d53393b1cf3cb5f3205746d1795eda440c9c08e1a93af01"),
     ),
     (
         "lift_rv32im_v2_povw_15.zkr",
-        digest!("058a1436c07037e4b02856b51a09a4b8b81f0653dacde6efbead574d2ccc877c"),
+        digest!("68d86986f434ae1c4f57460805ecd7c65ce654845aa89add9e1059ba3a89673e"),
     ),
     (
         "lift_rv32im_v2_povw_16.zkr",
-        digest!("39ac8603e8fdd8b1571546cf21afc4fecbd763abdc83c6f556f865f1639cf793"),
+        digest!("d35c57690da0f25d174a8dc5da5b9e6ce54bb3aa305c28ac67943dec24819b0f"),
     ),
     (
         "lift_rv32im_v2_povw_17.zkr",
-        digest!("2f83f136dff007043e04c793946ec7b1d6fc85aa80fd56b3cddfd41e5b5e80cd"),
+        digest!("b85919b52d28c81cf6c22a736080cbd72370370bd01b3257cb46cad74412ea4b"),
     ),
     (
         "lift_rv32im_v2_povw_18.zkr",
-        digest!("8fc29c56e18387c39b45a6ad5efe70c4b05f4755dafe79ceb503f00d99711171"),
+        digest!("cc55f5abb05241e5de10f277f3a989c5fe91622d121c2947b61ce81ae2c441c4"),
     ),
     (
         "lift_rv32im_v2_povw_19.zkr",
-        digest!("a6e06036f3b4c84aac96b2c43b18fba7328a0f1c6d0a1a92f6601ceb7f136a23"),
+        digest!("b6bb27c545aaa5a20003af7ad74dbc8a95f38c07a5c47ebeea89ed229fe52e09"),
     ),
     (
         "lift_rv32im_v2_povw_20.zkr",
-        digest!("97a1d6b0d9c7cbc754a24b76a068c43a3dd0a194708e88b5ba061617c3bff7b4"),
+        digest!("e5ea43f3a698c863477ecf0baf4c6cd95e7f5afa173b9b6341c483a5c190906f"),
     ),
     (
         "lift_rv32im_v2_povw_21.zkr",
-        digest!("268d25ef3fa8fc664c1a9629870be677b66e537d8b56fceddf4e55cea3ec8167"),
+        digest!("42ab8fd19156c749a34c42f829a5c9b435f684204500eaaeb0027aa65658f496"),
     ),
     (
         "lift_rv32im_v2_povw_22.zkr",
-        digest!("e836234e551bf0404665c68a6489527e0f38d77e058a702911298912d4fdfee0"),
+        digest!("41702b3149bc1aec5f04138c7027440b8129c7b69b7f42a64248700a069e2d6d"),
     ),
     (
         "lift_rv32im_v2_povw_23.zkr",
-        digest!("5544f519c4d65a1546475b23860e26ff7299059e24cacb3b10854cc2872e7736"),
+        digest!("a120a69668358efcd550200d63c32fdff082816d33adb72933479d1b8b972e94"),
     ),
     (
         "lift_rv32im_v2_povw_24.zkr",
-        digest!("ae43f6e6b2565ef910c9736eb616a1d045ff049571c37ac728ad70d8cca2d66d"),
+        digest!("91b04b89cd6b7fbdc755cb2161faa86276e6f3e94f10c3ea814a3834f16e2490"),
     ),
     (
         "resolve.zkr",
-        digest!("ecc34946284eb02d1e119ef0878ae65ba5e855d6e0b5db4e462a694007b2a0f4"),
+        digest!("9789b9b7cf8bbcb01f80c172b1c80c5f71d8250a11403c1e6d697c24be76fa89"),
     ),
     (
         "resolve_povw.zkr",
-        digest!("51fe537675d705e759c0cb0862f0cb7c5d70ce3dc483efc3cb1646c2b6f0cba3"),
+        digest!("d7eaa0de32bdedc32aa305c96511ff0a29a34e2ca7d8bd82837d99ca65aa188c"),
     ),
     (
         "resolve_unwrap_povw.zkr",
-        digest!("1332cc7a1cb90467d849db4ebc4fcc201f81fe0a2ab06d6a398d76b7dd8aa694"),
+        digest!("8480835d6d92db608d34a1e5974a1e171ae4b89a745cdd2134251c9eb4bf0364"),
     ),
     (
         "test_recursion_circuit.zkr",
@@ -319,10 +319,10 @@ pub const SHA256_CONTROL_IDS: [(&str, Digest); 32] = [
     ),
     (
         "union.zkr",
-        digest!("44bfa51c5030508d7eddc1b1489145a6e519842f7283098a17f13fe9113497dc"),
+        digest!("b1f99b50bd2ec62dc297d400e36ae0641bce3e161d97261887b0d87e5c2015f3"),
     ),
     (
         "unwrap_povw.zkr",
-        digest!("3b5de70ddecc2fabcd3b9b9150ff64e7fc084ecb80f97cac2f9ee11e326087d1"),
+        digest!("d57e411156fe24e5fc500d6a327107d52f3f6b935c26e454366037214a85836b"),
     ),
 ];
