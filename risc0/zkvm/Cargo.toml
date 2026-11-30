@@ -158,6 +158,9 @@ client = [
   "dep:tempfile",
   "std",
 ]
+# Verify BLS12-381 Groth16 (`Groth16Bls`, identity_bls path) receipts. Without it such receipts
+# fail verification with ReceiptFormatError. Proving them does not need it (external groth16bls).
+bls = ["risc0-groth16/bls"]
 bonsai = ["dep:bonsai-sdk"]
 cuda = [
   "prove",

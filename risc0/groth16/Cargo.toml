@@ -14,14 +14,13 @@ ark-ec = "0.5.0"
 ark-ff = "0.5.0"
 ark-groth16 = { version = "0.5", default-features = false }
 ark-serialize = { version = "0.5", default-features = false }
-# BLS12-381 Groth16 verification (identity_bls path). zkcrypto bls12_381 reads gnark's
-# IETF/Zcash compressed encoding natively; it is no_std (alloc), with no std feature.
-bls12_381 = { version = "0.8", default-features = false, features = ["pairings", "alloc"] }
-group = { version = "0.13", default-features = false, features = ["alloc"] }
-sha2 = { version = "0.10", default-features = false }
+# BLS12-381 Groth16 verification (`bls` feature, identity_bls path). zkcrypto bls12_381 reads
+# gnark's IETF/Zcash compressed encoding natively; it is no_std (alloc), with no std feature.
+bls12_381 = { version = "0.8", default-features = false, features = ["pairings", "alloc"], optional = true }
 bytemuck = "1.14"
 cfg-if = { version = "1.0", optional = true }
 circom-witnesscalc = { version = "0.2.1", optional = true }
+group = { version = "0.13", default-features = false, features = ["alloc"], optional = true }
 hex = { version = "0.4", default-features = false, features = ["alloc"] }
 num-bigint = { version = "0.4", default-features = false }
 num-traits = { version = "0.2", default-features = false }
@@ -35,6 +34,7 @@ serde = { version = "1.0", default-features = false, features = [
   "derive",
 ] }
 serde_json = { version = "1.0", optional = true }
+sha2 = { version = "0.10", default-features = false, optional = true }
 tempfile = { version = "3", optional = true }
 tracing = { version = "0.1", optional = true }
 wtns-file = { version = "0.1.5", optional = true }
@@ -48,6 +48,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 all-features = true
 
 [features]
+# BLS12-381 Groth16 verifier for the identity_bls path (`verify_bls`). Off by default.
+bls = ["dep:bls12_381", "dep:group", "dep:sha2"]
 cuda = [
   "dep:circom-witnesscalc",
   "dep:risc0-groth16-sys",

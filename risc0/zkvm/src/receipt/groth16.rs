@@ -112,7 +112,10 @@ impl<Claim> Groth16Receipt<Claim> {
     /// Verify the integrity of this receipt as a BLS12-381 Groth16 (`identity_bls`) receipt: the
     /// seal is the Cardano-v2 proof bytes, and the 5 public inputs are recomputed from the claim
     /// (control_root / claim_digest splits + the BLS identity control id), then checked with the
-    /// native [risc0_groth16::verify_bls] verifier.
+    /// native `risc0_groth16::verify_bls` verifier.
+    ///
+    /// The BLS12-381 verifier is only compiled in with the `bls` feature. Without it, this always
+    /// fails with [VerificationError::ReceiptFormatError] (fail closed).
     pub fn verify_integrity_bls_with_context(
         &self,
         ctx: &VerifierContext,
@@ -132,16 +135,27 @@ impl<Claim> Groth16Receipt<Claim> {
             });
         }
 
-        risc0_groth16::verify_bls::verify_bls_receipt(
-            &self.seal,
-            &params.control_root,
-            &self.claim.digest::<sha::Impl>(),
-            &params.bls_control_id,
-            &params.verifying_key,
-        )
-        .map_err(|_| VerificationError::InvalidProof)?;
+        #[cfg(feature = "bls")]
+        {
+            risc0_groth16::verify_bls::verify_bls_receipt(
+                &self.seal,
+                &params.control_root,
+                &self.claim.digest::<sha::Impl>(),
+                &params.bls_control_id,
+                &params.verifying_key,
+            )
+            .map_err(|_| VerificationError::InvalidProof)?;
 
-        Ok(())
+            Ok(())
+        }
+
+        #[cfg(not(feature = "bls"))]
+        {
+            tracing::warn!(
+                "cannot verify a Groth16Bls receipt: risc0-zkvm was built without the `bls` feature"
+            );
+            Err(VerificationError::ReceiptFormatError)
+        }
     }
 
     /// Prunes the claim, retaining its digest, and converts into a [Groth16Receipt] with an unknown
@@ -244,8 +258,8 @@ impl Groth16BlsReceiptVerifierParameters {
     /// There is intentionally no `Default`: pre-ceremony there is no trusted BLS verifying key, so a
     /// verifier must obtain the correct key from a trusted source (the ceremony, packaged with the
     /// verifier) and install it via [VerifierContext::with_groth16_bls_verifier_parameters]. For dev
-    /// integration the explicit, clearly-insecure [risc0_groth16::verify_bls::DEV_VERIFYING_KEY] may
-    /// be passed here.
+    /// integration the explicit, clearly-insecure `risc0_groth16::verify_bls::DEV_VERIFYING_KEY`
+    /// (`bls` feature) may be passed here.
     pub fn with_verifying_key(verifying_key: Vec<u8>) -> Self {
         Self {
             control_root: ALLOWED_CONTROL_ROOT,
@@ -272,7 +286,7 @@ impl Digestible for Groth16BlsReceiptVerifierParameters {
 
 #[cfg(test)]
 mod tests {
-    use super::{Groth16BlsReceiptVerifierParameters, Groth16ReceiptVerifierParameters};
+    use super::Groth16ReceiptVerifierParameters;
     use crate::sha::Digestible;
     use risc0_zkp::core::digest::digest;
 
@@ -291,15 +305,82 @@ mod tests {
     // Pin the digest of the BLS params over the (INSECURE, fixed) dev verifying key. This detects an
     // accidental change to the dev VK bytes or the tagged-struct encoding, and must be consciously
     // updated when the dev key is replaced or when ALLOWED_CONTROL_ROOT / BLS_IDENTITY_CONTROL_ID
-    // change (both are part of the digest).
+    // change (both are part of the digest). Needs the `bls` feature for the dev key bytes.
+    #[cfg(feature = "bls")]
     #[test]
     fn groth16_bls_receipt_verifier_parameters_is_stable() {
-        let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
+        let params = super::Groth16BlsReceiptVerifierParameters::with_verifying_key(
             risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
         );
         assert_eq!(
             params.digest(),
             digest!("b90154f7cc8d32050f2e236e58bd18a9410acb25e45c485893266d8b9a5fe04e")
+        );
+    }
+
+    // Without the `bls` feature the BLS12-381 verifier is not compiled in, so a Groth16Bls receipt
+    // must fail closed even when its verifier parameters match the installed ones.
+    #[cfg(not(feature = "bls"))]
+    #[test]
+    fn groth16_bls_receipt_fails_closed_without_bls_feature() {
+        use super::{Groth16BlsReceiptVerifierParameters, Groth16Receipt};
+        use crate::{MaybePruned, Unknown, VerifierContext};
+        use risc0_zkp::{core::digest::Digest, verify::VerificationError};
+
+        let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(vec![1, 2, 3]);
+        let receipt = Groth16Receipt::<Unknown>::new(
+            vec![],
+            MaybePruned::Pruned(Digest::ZERO),
+            params.digest(),
+        );
+        let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(params);
+        assert_eq!(
+            receipt.verify_integrity_bls_with_context(&ctx),
+            Err(VerificationError::ReceiptFormatError)
+        );
+    }
+
+    // With the `bls` feature, the fixed `testdata/bls` proof of risc0-groth16 verifies through the
+    // zkvm receipt path, given the verifier parameters it was produced with (risc0 v3.0.5 control
+    // root and BLS identity control id, the dev key). A different claim digest is rejected.
+    #[cfg(feature = "bls")]
+    #[test]
+    fn groth16_bls_receipt_verifies_fixed_proof() {
+        use super::{Groth16BlsReceiptVerifierParameters, Groth16Receipt};
+        use crate::{MaybePruned, Unknown, VerifierContext};
+        use risc0_zkp::{core::digest::Digest, verify::VerificationError};
+
+        const PROOF: &[u8] = include_bytes!("../../../groth16/testdata/bls/proof.cardano.bin");
+        let params = Groth16BlsReceiptVerifierParameters {
+            control_root: digest!(
+                "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56"
+            ),
+            bls_control_id: digest!(
+                "5b53e73e4d7c7a440567053460d07f582c62b6b9dafd1cb6e116092068409368"
+            ),
+            verifying_key: risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
+        };
+        let claim_digest =
+            digest!("ebab934ddc79d3601d84192a471489b1dbc920753cc2a805fa274c801e4bf838");
+        let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(params.clone());
+
+        let receipt = Groth16Receipt::<Unknown>::new(
+            PROOF.to_vec(),
+            MaybePruned::Pruned(claim_digest),
+            params.digest(),
+        );
+        receipt
+            .verify_integrity_bls_with_context(&ctx)
+            .expect("fixed proof must verify against the claim it was produced for");
+
+        let wrong_claim = Groth16Receipt::<Unknown>::new(
+            PROOF.to_vec(),
+            MaybePruned::Pruned(Digest::ZERO),
+            params.digest(),
+        );
+        assert_eq!(
+            wrong_claim.verify_integrity_bls_with_context(&ctx),
+            Err(VerificationError::InvalidProof)
         );
     }
 }
