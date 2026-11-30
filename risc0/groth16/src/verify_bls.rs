@@ -39,6 +39,10 @@ use sha2::{Digest, Sha256};
 /// INSECURE dev verifying key (Cardano-v2 bytes) for the `identity_bls` Groth16 circuit, produced
 /// by `groth16bls setup --dev`. Its toxic waste is known — for RISC0 dev mode only. The production
 /// (Phase-2 ceremony) VK must replace this before any non-dev use.
+///
+/// This is the dev key of the gnark circuit built on the risc0 v3.0.5 recursion tables, and the VK
+/// of the fixed `testdata/bls` known-answer triple. risc0 v3.1.0 changes those tables, so the dev
+/// key of the updated circuit replaces it, together with the `testdata/bls` triple.
 pub const DEV_VERIFYING_KEY: &[u8] = include_bytes!("../testdata/bls/vk.cardano.bin");
 
 /// fr.Hash domain separator for the per-commitment challenge (gnark `constraint.CommitmentDst`).
@@ -439,7 +443,8 @@ mod tests {
     // control_root / claim_digest / control_id constants in the tests below are the authoritative
     // values for that seal's source receipt (ALLOWED_CONTROL_ROOT, the ReceiptClaim digest, and
     // BLS_IDENTITY_CONTROL_ID) — so these tests are self-contained KATs, not dependent on any
-    // external artifact.
+    // external artifact. The fixture was produced with risc0 v3.0.5, so these are the v3.0.5
+    // values; they intentionally do not track the current constants.
     const VK: &[u8] = include_bytes!("../testdata/bls/vk.cardano.bin");
     const PROOF: &[u8] = include_bytes!("../testdata/bls/proof.cardano.bin");
     const PUBLIC: &[u8] = include_bytes!("../testdata/bls/public.cardano.bin");
@@ -467,8 +472,9 @@ mod tests {
 
     // Non-circular cross-check: the real proof's public inputs must equal the receipt-derived
     // values `verify_bls_receipt` computes from the RISC0 constants — confirming the gnark prover
-    // and the Rust split agree on byte-order. (Values are the upstream ALLOWED_CONTROL_ROOT and
-    // BLS_IDENTITY_CONTROL_ID; duplicated here to avoid depending on risc0-circuit-recursion.)
+    // and the Rust split agree on byte-order. (Values are ALLOWED_CONTROL_ROOT and
+    // BLS_IDENTITY_CONTROL_ID as of risc0 v3.0.5, when the fixture was produced; duplicated here to
+    // avoid depending on risc0-circuit-recursion.)
     #[test]
     fn split_matches_real_proof_publics() {
         let control_root =

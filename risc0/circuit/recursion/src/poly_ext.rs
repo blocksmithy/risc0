@@ -12422,7 +12422,7 @@ mod dump_tables {
 
     // Provenance recorded in each dumped table; update the pin when bumping risc0.
     const SOURCE: &str =
-        "risc0 v3.0.5 recursion circuit: taps::TAPSET + poly_ext::DEF (dump_polyext_and_taps)";
+        "risc0 v3.1.0 recursion circuit: taps::TAPSET + poly_ext::DEF (dump_polyext_and_taps)";
 
     #[test]
     fn dump_polyext_and_taps() {
