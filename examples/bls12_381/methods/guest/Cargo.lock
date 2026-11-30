@@ -1095,13 +1095,16 @@ dependencies = [
  "ark-ff",
  "ark-groth16",
  "ark-serialize",
+ "bls12_381",
  "bytemuck",
+ "group",
  "hex",
  "num-bigint",
  "num-traits",
  "risc0-binfmt",
  "risc0-zkp",
  "serde",
+ "sha2",
 ]
 
 [[package]]
