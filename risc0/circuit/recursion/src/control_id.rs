@@ -61,7 +61,7 @@ pub const BN254_IDENTITY_CONTROL_ID: Digest =
 /// Control ID for the identity recursion program (ZKR), using Poseidon over the BLS12-381 scalar
 /// field (the BLS analogue of [BN254_IDENTITY_CONTROL_ID]).
 pub const BLS_IDENTITY_CONTROL_ID: Digest =
-    digest!("5b53e73e4d7c7a440567053460d07f582c62b6b9dafd1cb6e116092068409368");
+    digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d");
 
 /// Control IDs for included recursion programs (ZKRs), using Poseidon2 over BabyBear.
 pub const POSEIDON2_CONTROL_IDS: [(&str, Digest); 32] = [

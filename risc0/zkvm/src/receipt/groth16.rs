@@ -300,7 +300,8 @@ mod tests {
 
     // Pin the digest of the BLS params over the (INSECURE, fixed) dev verifying key. This detects an
     // accidental change to the dev VK bytes or the tagged-struct encoding, and must be consciously
-    // updated when the Phase-2 ceremony VK replaces the dev key.
+    // updated when the dev key is replaced or when ALLOWED_CONTROL_ROOT / BLS_IDENTITY_CONTROL_ID
+    // change (both are part of the digest).
     #[test]
     fn groth16_bls_receipt_verifier_parameters_is_stable() {
         let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
@@ -308,7 +309,7 @@ mod tests {
         );
         assert_eq!(
             params.digest(),
-            digest!("6d1dda441917540125a2ddbc88c90be8817642f682fe052251d17b87ed2e15a1")
+            digest!("b90154f7cc8d32050f2e236e58bd18a9410acb25e45c485893266d8b9a5fe04e")
         );
     }
 }
