@@ -331,11 +331,14 @@ pub enum InnerReceipt {
     /// A [Groth16Receipt], proving arbitrarily long zkVM computions with a single Groth16 SNARK.
     Groth16(Groth16Receipt<ReceiptClaim>),
 
-    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path), for Cardano settlement.
-    Groth16Bls(Groth16Receipt<ReceiptClaim>),
-
     /// A [FakeReceipt], with no cryptographic integrity, used only for development.
     Fake(FakeReceipt<ReceiptClaim>),
+
+    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path), for Cardano settlement.
+    ///
+    /// Declared last so the binary (bincode / borsh) variant indices of the upstream variants stay
+    /// unchanged.
+    Groth16Bls(Groth16Receipt<ReceiptClaim>),
 }
 
 impl InnerReceipt {
@@ -456,11 +459,14 @@ pub enum GenericReceipt<Claim> {
     /// A [Groth16Receipt], proving the claim a Groth16 SNARK.
     Groth16(Groth16Receipt<Claim>),
 
-    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path).
-    Groth16Bls(Groth16Receipt<Claim>),
-
     /// A [FakeReceipt], with no cryptographic integrity, used only for development.
     Fake(FakeReceipt<Claim>),
+
+    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path).
+    ///
+    /// Declared last so the binary (bincode / borsh) variant indices of the upstream variants stay
+    /// unchanged.
+    Groth16Bls(Groth16Receipt<Claim>),
 }
 
 impl<Claim> GenericReceipt<Claim> {
@@ -807,11 +813,14 @@ pub enum InnerAssumptionReceipt {
     /// A [Groth16Receipt], proving arbitrarily the claim with a single Groth16 SNARK.
     Groth16(Groth16Receipt<Unknown>),
 
-    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path).
-    Groth16Bls(Groth16Receipt<Unknown>),
-
     /// A [FakeReceipt], with no cryptographic integrity, used only for development.
     Fake(FakeReceipt<Unknown>),
+
+    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path).
+    ///
+    /// Declared last so the binary (bincode / borsh) variant indices of the upstream variants stay
+    /// unchanged.
+    Groth16Bls(Groth16Receipt<Unknown>),
 }
 
 impl InnerAssumptionReceipt {
@@ -1235,5 +1244,54 @@ mod tests {
             .err()
             .unwrap();
         assert_eq!(err, VerificationError::JournalDigestMismatch);
+    }
+
+    // bincode and borsh tag enum variants by declaration order. Groth16Bls is a fork addition and
+    // must stay the last variant, so the upstream variants keep upstream's indices
+    // (InnerReceipt / InnerAssumptionReceipt: Groth16 = 2, Fake = 3; GenericReceipt: Groth16 = 1,
+    // Fake = 2).
+    #[test]
+    fn receipt_enum_variant_indices_match_upstream() {
+        use super::{GenericReceipt, Groth16Receipt, InnerAssumptionReceipt};
+
+        fn bincode_tag<T: ::serde::Serialize>(value: &T) -> u32 {
+            let bytes = bincode::serialize(value).unwrap();
+            u32::from_le_bytes(bytes[..4].try_into().unwrap())
+        }
+        fn borsh_tag<T: borsh::BorshSerialize>(value: &T) -> u32 {
+            borsh::to_vec(value).unwrap()[0].into()
+        }
+
+        let g = Groth16Receipt::<ReceiptClaim>::new(
+            vec![],
+            MaybePruned::Pruned(Digest::ZERO),
+            Digest::ZERO,
+        );
+        let f = FakeReceipt::<ReceiptClaim>::new(MaybePruned::Pruned(Digest::ZERO));
+
+        for (receipt, index) in [
+            (InnerReceipt::Groth16(g.clone()), 2),
+            (InnerReceipt::Fake(f.clone()), 3),
+            (InnerReceipt::Groth16Bls(g.clone()), 4),
+        ] {
+            assert_eq!(bincode_tag(&receipt), index, "bincode {receipt:?}");
+            assert_eq!(borsh_tag(&receipt), index, "borsh {receipt:?}");
+        }
+        for (receipt, index) in [
+            (GenericReceipt::Groth16(g.clone()), 1),
+            (GenericReceipt::Fake(f.clone()), 2),
+            (GenericReceipt::Groth16Bls(g.clone()), 3),
+        ] {
+            assert_eq!(bincode_tag(&receipt), index, "bincode {receipt:?}");
+            assert_eq!(borsh_tag(&receipt), index, "borsh {receipt:?}");
+        }
+        for (receipt, index) in [
+            (InnerAssumptionReceipt::Groth16(g.clone().into_unknown()), 2),
+            (InnerAssumptionReceipt::Fake(f.into_unknown()), 3),
+            (InnerAssumptionReceipt::Groth16Bls(g.into_unknown()), 4),
+        ] {
+            assert_eq!(bincode_tag(&receipt), index, "bincode {receipt:?}");
+            assert_eq!(borsh_tag(&receipt), index, "borsh {receipt:?}");
+        }
     }
 }
