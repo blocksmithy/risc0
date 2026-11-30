@@ -314,7 +314,7 @@ mod tests {
         );
         assert_eq!(
             params.digest(),
-            digest!("b90154f7cc8d32050f2e236e58bd18a9410acb25e45c485893266d8b9a5fe04e")
+            digest!("f8d372c9d84169b5dde27b9e9ac34ded3b4a09bcee033db586053bee0772144c")
         );
     }
 
@@ -340,9 +340,10 @@ mod tests {
         );
     }
 
-    // With the `bls` feature, the fixed `testdata/bls` proof of risc0-groth16 verifies through the
-    // zkvm receipt path, given the verifier parameters it was produced with (risc0 v3.0.5 control
-    // root and BLS identity control id, the dev key). A different claim digest is rejected.
+    // With the `bls` feature, the fixed `testdata/bls` proof of risc0-groth16 (risc0 v3.1.0, gnark
+    // v0.16.5 dev setup) verifies through the zkvm receipt path with the default parameters, i.e.
+    // this crate's ALLOWED_CONTROL_ROOT and BLS_IDENTITY_CONTROL_ID plus the dev key. A different
+    // claim digest is rejected.
     #[cfg(feature = "bls")]
     #[test]
     fn groth16_bls_receipt_verifies_fixed_proof() {
@@ -351,17 +352,12 @@ mod tests {
         use risc0_zkp::{core::digest::Digest, verify::VerificationError};
 
         const PROOF: &[u8] = include_bytes!("../../../groth16/testdata/bls/proof.cardano.bin");
-        let params = Groth16BlsReceiptVerifierParameters {
-            control_root: digest!(
-                "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56"
-            ),
-            bls_control_id: digest!(
-                "5b53e73e4d7c7a440567053460d07f582c62b6b9dafd1cb6e116092068409368"
-            ),
-            verifying_key: risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
-        };
+        let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
+            risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
+        );
+        // Claim digest of the source receipt (dump_identity_bls_fixture, risc0 v3.1.0).
         let claim_digest =
-            digest!("ebab934ddc79d3601d84192a471489b1dbc920753cc2a805fa274c801e4bf838");
+            digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
         let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(params.clone());
 
         let receipt = Groth16Receipt::<Unknown>::new(

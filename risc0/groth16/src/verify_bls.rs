@@ -40,9 +40,11 @@ use sha2::{Digest, Sha256};
 /// by `groth16bls setup --dev`. Its toxic waste is known — for RISC0 dev mode only. The production
 /// (Phase-2 ceremony) VK must replace this before any non-dev use.
 ///
-/// This is the dev key of the gnark circuit built on the risc0 v3.0.5 recursion tables, and the VK
-/// of the fixed `testdata/bls` known-answer triple. risc0 v3.1.0 changes those tables, so the dev
-/// key of the updated circuit replaces it, together with the `testdata/bls` triple.
+/// This is the dev key of the gnark v0.16.5 circuit built on the risc0 v3.1.0 recursion tables
+/// (stark-to-snark-bls `v3.1.0-bls.1`, ccs sha256
+/// `714955459003ba3ecdfad4b11136b78f1ff66ba9402501eec64c0fec5689f9e9`), and the VK of the fixed
+/// `testdata/bls` known-answer triple. Every `groth16bls setup --dev` draws fresh randomness, so other
+/// dev setups produce different keys.
 pub const DEV_VERIFYING_KEY: &[u8] = include_bytes!("../testdata/bls/vk.cardano.bin");
 
 /// fr.Hash domain separator for the per-commitment challenge (gnark `constraint.CommitmentDst`).
@@ -443,8 +445,9 @@ mod tests {
     // control_root / claim_digest / control_id constants in the tests below are the authoritative
     // values for that seal's source receipt (ALLOWED_CONTROL_ROOT, the ReceiptClaim digest, and
     // BLS_IDENTITY_CONTROL_ID) — so these tests are self-contained KATs, not dependent on any
-    // external artifact. The fixture was produced with risc0 v3.0.5, so these are the v3.0.5
-    // values; they intentionally do not track the current constants.
+    // external artifact. The fixture was produced with risc0 v3.1.0 (seal from
+    // `dump_identity_bls_fixture`, proved by `groth16bls prove --dev` on the gnark v0.16.5 circuit);
+    // the values are duplicated here rather than imported.
     const VK: &[u8] = include_bytes!("../testdata/bls/vk.cardano.bin");
     const PROOF: &[u8] = include_bytes!("../testdata/bls/proof.cardano.bin");
     const PUBLIC: &[u8] = include_bytes!("../testdata/bls/public.cardano.bin");
@@ -473,20 +476,20 @@ mod tests {
     // Non-circular cross-check: the real proof's public inputs must equal the receipt-derived
     // values `verify_bls_receipt` computes from the RISC0 constants — confirming the gnark prover
     // and the Rust split agree on byte-order. (Values are ALLOWED_CONTROL_ROOT and
-    // BLS_IDENTITY_CONTROL_ID as of risc0 v3.0.5, when the fixture was produced; duplicated here to
+    // BLS_IDENTITY_CONTROL_ID of risc0 v3.1.0, when the fixture was produced; duplicated here to
     // avoid depending on risc0-circuit-recursion.)
     #[test]
     fn split_matches_real_proof_publics() {
         let control_root =
-            risc0_zkp::digest!("a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56");
+            risc0_zkp::digest!("e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d");
         let control_id =
-            risc0_zkp::digest!("5b53e73e4d7c7a440567053460d07f582c62b6b9dafd1cb6e116092068409368");
+            risc0_zkp::digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d");
         let public = parse_public(PUBLIC).unwrap(); // [cr_lo, cr_hi, cl_lo, cl_hi, cid]
 
         // Authoritative claim digest of the source receipt for the committed proof (the printed
         // KAT from the fixture-dump; same value pinned in go/stark/claim_test.go).
         let claim_digest =
-            risc0_zkp::digest!("ebab934ddc79d3601d84192a471489b1dbc920753cc2a805fa274c801e4bf838");
+            risc0_zkp::digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
 
         let (cr_lo, cr_hi) = split_digest_be(&control_root);
         assert_eq!(
@@ -523,11 +526,11 @@ mod tests {
     #[test]
     fn verify_bls_receipt_accepts_real() {
         let control_root =
-            risc0_zkp::digest!("a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56");
+            risc0_zkp::digest!("e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d");
         let claim_digest =
-            risc0_zkp::digest!("ebab934ddc79d3601d84192a471489b1dbc920753cc2a805fa274c801e4bf838");
+            risc0_zkp::digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
         let control_id =
-            risc0_zkp::digest!("5b53e73e4d7c7a440567053460d07f582c62b6b9dafd1cb6e116092068409368");
+            risc0_zkp::digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d");
         verify_bls_receipt(PROOF, &control_root, &claim_digest, &control_id, VK)
             .expect("real receipt must verify against its source claim");
     }
@@ -537,11 +540,11 @@ mod tests {
     #[test]
     fn verify_bls_receipt_rejects_all_proof_mutations() {
         let control_root =
-            risc0_zkp::digest!("a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56");
+            risc0_zkp::digest!("e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d");
         let claim_digest =
-            risc0_zkp::digest!("ebab934ddc79d3601d84192a471489b1dbc920753cc2a805fa274c801e4bf838");
+            risc0_zkp::digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
         let control_id =
-            risc0_zkp::digest!("5b53e73e4d7c7a440567053460d07f582c62b6b9dafd1cb6e116092068409368");
+            risc0_zkp::digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d");
         let check = |seal: &[u8]| {
             // catch_unwind proves no hostile seal panics (DoS); the result must be Err (no forge).
             std::panic::catch_unwind(|| {
@@ -578,11 +581,11 @@ mod tests {
     #[test]
     fn verify_bls_receipt_rejects_wrong_claim() {
         let control_root =
-            risc0_zkp::digest!("a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56");
+            risc0_zkp::digest!("e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d");
         let wrong_claim =
             risc0_zkp::digest!("0000000000000000000000000000000000000000000000000000000000000001");
         let control_id =
-            risc0_zkp::digest!("5b53e73e4d7c7a440567053460d07f582c62b6b9dafd1cb6e116092068409368");
+            risc0_zkp::digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d");
         assert!(verify_bls_receipt(PROOF, &control_root, &wrong_claim, &control_id, VK).is_err());
     }
 }
