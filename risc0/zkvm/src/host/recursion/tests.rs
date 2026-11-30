@@ -383,7 +383,10 @@ fn test_recursion_lift_join_identity_bls_e2e() {
                 .with_succinct_verifier_parameters(verifier_parameters),
         )
         .expect("identity_bls receipt failed to verify");
-    tracing::info!("identity_bls round-trip OK; control_id = {:?}", bls_receipt.control_id);
+    tracing::info!(
+        "identity_bls round-trip OK; control_id = {:?}",
+        bls_receipt.control_id
+    );
 }
 
 /// Dumps a real identity_bls Succinct-BLS receipt as a cross-language test fixture for the
@@ -451,7 +454,10 @@ fn dump_identity_bls_fixture() {
         journal.bytes.len(),
     );
     std::fs::write(dir.join("journal.bin"), &journal.bytes).unwrap();
-    tracing::info!("wrote identity_bls fixture ({} seal words) to {dir:?}", bls.seal.len());
+    tracing::info!(
+        "wrote identity_bls fixture ({} seal words) to {dir:?}",
+        bls.seal.len()
+    );
     // Print (don't persist) the KAT values: when the seal is regenerated, copy claim_digest into the
     // hardcoded constants in go/stark/claim_test.go and risc0/groth16/src/verify_bls.rs tests.
     println!("FIXTURE KAT (update test constants from these):\n{meta}");

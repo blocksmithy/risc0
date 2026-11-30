@@ -20,7 +20,7 @@
 //! 2. commitment challenge  h_j = fr.Hash( commitment_j ‖ committed_publics , "bsb22-commitment" )
 //!    with fr.Hash = reduce_be( expand_message_xmd(SHA-256, ·, L=48) );
 //! 3. PoK pairing (nC=1, fold = identity):  e(C, GSigmaNeg) · e(pok, G) == 1 ;
-//! 4. kSum = K[0] + Σ publicExt[i]·K[i+1] + C   (publicExt = public ‖ [h_0]);
+//! 4. `kSum = K[0] + Σ publicExt[i]·K[i+1] + C`   (`publicExt = public ‖ [h_0]`);
 //! 5. main pairing:  e(A,B) · e(C, −δ) · e(kSum, −γ) == e(α, β).
 //!
 //! Inputs are the Cardano-v2 byte format (Zcash/IETF compressed points) that the zkcrypto
@@ -556,12 +556,18 @@ mod tests {
             for x in [0x01u8, 0x80, 0xff] {
                 let mut m = PROOF.to_vec();
                 m[i] ^= x;
-                assert!(check(&m).is_err(), "mutation at byte {i} ^ {x:#x} verified!");
+                assert!(
+                    check(&m).is_err(),
+                    "mutation at byte {i} ^ {x:#x} verified!"
+                );
             }
         }
         // Truncations and an extension must reject.
         for len in 0..PROOF.len() {
-            assert!(check(&PROOF[..len]).is_err(), "truncation to {len} verified!");
+            assert!(
+                check(&PROOF[..len]).is_err(),
+                "truncation to {len} verified!"
+            );
         }
         let mut extended = PROOF.to_vec();
         extended.push(0);

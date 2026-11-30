@@ -39,7 +39,9 @@ fn prove_nothing(kind: ReceiptKind) -> ProveInfo {
         ReceiptKind::Succinct => prove_nothing_succinct(),
         ReceiptKind::Groth16 => prove_nothing_groth16(),
         // Groth16Bls requires the external `groth16bls` prover; not exercised by this in-proc helper.
-        ReceiptKind::Groth16Bls => unimplemented!("Groth16Bls is proven by the external groth16bls binary"),
+        ReceiptKind::Groth16Bls => {
+            unimplemented!("Groth16Bls is proven by the external groth16bls binary")
+        }
     }
 }
 
@@ -595,7 +597,9 @@ fn compress(#[case] from: ReceiptKind, #[case] into: ReceiptKind) {
         },
         // Groth16Bls requires the external groth16bls prover and is not part of this in-proc
         // compress matrix (the #[case]s above never request it).
-        ReceiptKind::Groth16Bls => unreachable!("Groth16Bls is not exercised by these compress cases"),
+        ReceiptKind::Groth16Bls => {
+            unreachable!("Groth16Bls is not exercised by these compress cases")
+        }
     };
     receipt.verify(MULTI_TEST_ID).unwrap();
 }

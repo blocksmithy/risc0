@@ -315,8 +315,12 @@ mod tests {
         assert_eq!(rng.random_elem().as_u32(), 1300068026);
         assert_eq!(rng.random_elem().as_u32(), 184628157);
         assert_eq!(rng.random_bits(20), 952557);
-        let ext: Vec<u32> =
-            rng.random_ext_elem().subelems().iter().map(|e| e.as_u32()).collect();
+        let ext: Vec<u32> = rng
+            .random_ext_elem()
+            .subelems()
+            .iter()
+            .map(|e| e.as_u32())
+            .collect();
         assert_eq!(ext, [841616115, 60504970, 1475700026, 713203128]);
     }
 }
