@@ -252,8 +252,8 @@ mod tests {
 
     /// Validates the permutation against the canonical IAIK hadeshash known-answer
     /// vector for `poseidonperm_x5_255_3` (BLS12-381 Fr, t=3, alpha=5, M=128):
-    /// `perm([0,1,2])`. This is the cross-language correctness anchor shared with
-    /// the Go in-circuit hash; see stark-to-snark-bls/prototype/poseidon_bls/.
+    /// `perm([0,1,2])`. This is the cross-language correctness anchor for any other
+    /// implementation of the same permutation (e.g. an in-circuit gnark port).
     #[test]
     fn poseidon_bls_golden_vector() {
         let mut cells = [Fr::from(0u64), Fr::from(1u64), Fr::from(2u64)];
@@ -272,9 +272,9 @@ mod tests {
     /// Known-answer test for the full hash + Fiat-Shamir RNG surface
     /// (`hash_elem_slice`, `hash_pair`, `mix`, `random_elem`, `random_bits`,
     /// `random_ext_elem`). The expected values are anchored independently of this
-    /// implementation: they were reproduced by an external reference implementation of the
-    /// same `poseidonperm_x5_255_3` permutation (the in-circuit Go port in
-    /// stark-to-snark-bls), which is itself validated against the published hadeshash
+    /// implementation: they were reproduced by an independent implementation of the
+    /// same `poseidonperm_x5_255_3` permutation (an in-circuit gnark port in Go), which
+    /// is itself validated against the published hadeshash
     /// known-answer vector (see `poseidon_bls_golden_vector`). Digests print little-endian
     /// (the field repr), so the hex strings are the canonical byte representation.
     #[test]

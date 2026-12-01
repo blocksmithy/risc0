@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[5]  # risc0-poseidon-bls/
+REPO = HERE.parents[5]  # repository root
 CONSTS_RS = REPO / "risc0/zkp/src/core/hash/poseidon_bls/consts.rs"
 OUT = HERE / "poseidon_bls_constants.cuh"
 
