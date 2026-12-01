@@ -355,7 +355,7 @@ mod tests {
         let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
             risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
         );
-        // Claim digest of the source receipt (dump_identity_bls_fixture, risc0 v3.1.0).
+        // Claim digest of the source receipt (an identity_bls receipt, risc0 v3.1.0).
         let claim_digest =
             digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
         let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(params.clone());

@@ -445,9 +445,9 @@ mod tests {
     // control_root / claim_digest / control_id constants in the tests below are the authoritative
     // values for that seal's source receipt (ALLOWED_CONTROL_ROOT, the ReceiptClaim digest, and
     // BLS_IDENTITY_CONTROL_ID) — so these tests are self-contained KATs, not dependent on any
-    // external artifact. The fixture was produced with risc0 v3.1.0 (seal from
-    // `dump_identity_bls_fixture`, proved by `groth16bls prove --dev` on the gnark v0.16.5 circuit);
-    // the values are duplicated here rather than imported.
+    // external artifact. The fixture was produced with risc0 v3.1.0 (the seal of an `identity_bls`
+    // receipt, proved by `groth16bls prove --dev` on the gnark v0.16.5 circuit); the values are
+    // duplicated here rather than imported.
     const VK: &[u8] = include_bytes!("../testdata/bls/vk.cardano.bin");
     const PROOF: &[u8] = include_bytes!("../testdata/bls/proof.cardano.bin");
     const PUBLIC: &[u8] = include_bytes!("../testdata/bls/public.cardano.bin");
@@ -486,8 +486,7 @@ mod tests {
             risc0_zkp::digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d");
         let public = parse_public(PUBLIC).unwrap(); // [cr_lo, cr_hi, cl_lo, cl_hi, cid]
 
-        // Authoritative claim digest of the source receipt for the committed proof (the printed
-        // KAT from the fixture-dump; same value pinned in go/stark/claim_test.go).
+        // Authoritative claim digest of the source receipt for the committed proof.
         let claim_digest =
             risc0_zkp::digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
 

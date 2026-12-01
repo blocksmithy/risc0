@@ -58,10 +58,6 @@ features = ["prove", "std"]
 circuit_debug = []
 cuda = ["dep:cust", "prove", "risc0-sys/cuda"]
 default = []
-# TEMP (stark-to-snark-bls): compile-gates the KAT fixture-dump instrumentation in verify/{merkle,
-# read_iop,fri,mod}.rs. OFF by default → production/verify build is pristine. `make kat-regen` builds
-# with this on. Remove this feature + the gated blocks before upstreaming the poseidon_bls PR.
-fixture-dump = []
 metal = ["prove"]
 metal_prefix_products = []
 prove = [
