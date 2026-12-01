@@ -168,7 +168,7 @@ pub trait ProverServer: private::Sealed {
     ) -> Result<SuccinctReceipt<ReceiptClaim>>;
 
     /// Convert a [SuccinctReceipt] with a Poseidon hash function that uses the BLS12-381 scalar
-    /// field, re-proving with the `identity_bls` recursion program (for the Cardano Groth16 path).
+    /// field, re-proving with the `identity_bls` recursion program (for the BLS12-381 Groth16 path).
     fn identity_bls(
         &self,
         a: &SuccinctReceipt<ReceiptClaim>,
@@ -214,7 +214,7 @@ pub trait ProverServer: private::Sealed {
 
     /// Compress a [SuccinctReceipt] into a BLS12-381 [Groth16Receipt] (the `identity_bls` path).
     /// Re-proves with `identity_bls`, then runs the external `groth16bls` prover via
-    /// [shrink_wrap_bls]. The resulting seal is the Cardano-v2 proof bytes.
+    /// [shrink_wrap_bls]. The resulting seal is the portable proof bytes.
     fn succinct_to_groth16_bls(
         &self,
         receipt: &SuccinctReceipt<ReceiptClaim>,

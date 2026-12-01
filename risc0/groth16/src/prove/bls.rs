@@ -26,16 +26,16 @@ use std::process::Command;
 use anyhow::{bail, Context, Result};
 use tempfile::tempdir;
 
-/// Output of the BLS Groth16 prover: the Cardano-v2 proof bytes (the receipt seal), the Cardano-v2
-/// public-input bytes, and the Cardano-v2 verifying-key bytes (the key the proof was ACTUALLY made
+/// Output of the BLS Groth16 prover in the portable byte format: the proof bytes (the receipt
+/// seal), the public-input bytes, and the verifying-key bytes (the key the proof was ACTUALLY made
 /// with — the receipt's `verifier_parameters` is bound to its digest, so a verifier configured with
 /// a different key fails closed).
 pub struct BlsShrinkWrap {
-    /// Cardano-v2 proof bytes (a_g1 ‖ b_g2 ‖ c_g1 ‖ nC ‖ commitment(dual) ‖ pok). The receipt seal.
+    /// Portable proof bytes (a_g1 ‖ b_g2 ‖ c_g1 ‖ nC ‖ commitment(dual) ‖ pok). The receipt seal.
     pub proof: Vec<u8>,
-    /// Cardano-v2 public bytes (u32 n_inner ‖ u32 n_limbs ‖ 5×32 B). Recomputable from the claim.
+    /// Portable public bytes (u32 n_inner ‖ u32 n_limbs ‖ 5×32 B). Recomputable from the claim.
     pub public: Vec<u8>,
-    /// Cardano-v2 verifying-key bytes of the key the prover used (from its keys dir).
+    /// Portable verifying-key bytes of the key the prover used (from its keys dir).
     pub vk: Vec<u8>,
 }
 
@@ -86,7 +86,7 @@ fn is_not_found(e: &anyhow::Error) -> bool {
 
 fn run_prover(bin: &str, identity_bls_seal_bytes: &[u8], dev: bool) -> Result<BlsShrinkWrap> {
     // A unique scratch dir per invocation (under $RISC0_WORK_DIR if set, for debug visibility) so
-    // concurrent or stale runs can never cross-read each other's seal.bin / proof.cardano.bin.
+    // concurrent or stale runs can never cross-read each other's seal.bin / proof.portable.bin.
     let tmp_dir = match std::env::var_os("RISC0_WORK_DIR") {
         Some(root) => tempfile::tempdir_in(root)?,
         None => tempdir()?,
@@ -116,11 +116,11 @@ fn run_prover(bin: &str, identity_bls_seal_bytes: &[u8], dev: bool) -> Result<Bl
         );
     }
 
-    let proof = std::fs::read(work_dir.join("proof.cardano.bin"))
-        .context("reading proof.cardano.bin from the BLS prover")?;
-    let public = std::fs::read(work_dir.join("public.cardano.bin"))
-        .context("reading public.cardano.bin from the BLS prover")?;
-    let vk = std::fs::read(work_dir.join("vk.cardano.bin"))
-        .context("reading vk.cardano.bin from the BLS prover")?;
+    let proof = std::fs::read(work_dir.join("proof.portable.bin"))
+        .context("reading proof.portable.bin from the BLS prover")?;
+    let public = std::fs::read(work_dir.join("public.portable.bin"))
+        .context("reading public.portable.bin from the BLS prover")?;
+    let vk = std::fs::read(work_dir.join("vk.portable.bin"))
+        .context("reading vk.portable.bin from the BLS prover")?;
     Ok(BlsShrinkWrap { proof, public, vk })
 }

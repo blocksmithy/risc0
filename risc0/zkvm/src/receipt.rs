@@ -334,7 +334,8 @@ pub enum InnerReceipt {
     /// A [FakeReceipt], with no cryptographic integrity, used only for development.
     Fake(FakeReceipt<ReceiptClaim>),
 
-    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path), for Cardano settlement.
+    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path), for verifiers that support
+    /// BLS12-381 pairings.
     ///
     /// Declared last so the binary (bincode / borsh) variant indices of the upstream variants stay
     /// unchanged.

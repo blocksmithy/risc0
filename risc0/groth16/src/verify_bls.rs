@@ -23,8 +23,9 @@
 //! 4. `kSum = K[0] + Σ publicExt[i]·K[i+1] + C`   (`publicExt = public ‖ [h_0]`);
 //! 5. main pairing:  e(A,B) · e(C, −δ) · e(kSum, −γ) == e(α, β).
 //!
-//! Inputs are the Cardano-v2 byte format (Zcash/IETF compressed points) that the zkcrypto
-//! `bls12_381` crate decodes natively. Validated against real gnark proofs.
+//! Inputs use the portable byte format, a gnark-independent encoding for verifiers outside gnark.
+//! Points are Zcash/IETF compressed, which the zkcrypto `bls12_381` crate decodes natively; counts
+//! are big-endian u32 and scalars 32-byte big-endian. Validated against real gnark proofs.
 
 use alloc::vec::Vec;
 
@@ -36,23 +37,22 @@ use group::Curve;
 use risc0_zkp::core::digest::Digest as R0Digest;
 use sha2::{Digest, Sha256};
 
-/// INSECURE dev verifying key (Cardano-v2 bytes) for the `identity_bls` Groth16 circuit, produced
+/// INSECURE dev verifying key (portable bytes) for the `identity_bls` Groth16 circuit, produced
 /// by `groth16bls setup --dev`. Its toxic waste is known — for RISC0 dev mode only. The production
 /// (Phase-2 ceremony) VK must replace this before any non-dev use.
 ///
 /// This is the dev key of the gnark v0.16.5 circuit built on the risc0 v3.1.0 recursion tables
-/// (stark-to-snark-bls `v3.1.0-bls.1`, ccs sha256
-/// `714955459003ba3ecdfad4b11136b78f1ff66ba9402501eec64c0fec5689f9e9`), and the VK of the fixed
-/// `testdata/bls` known-answer triple. Every `groth16bls setup --dev` draws fresh randomness, so other
-/// dev setups produce different keys.
-pub const DEV_VERIFYING_KEY: &[u8] = include_bytes!("../testdata/bls/vk.cardano.bin");
+/// (constraint system sha256 `714955459003ba3ecdfad4b11136b78f1ff66ba9402501eec64c0fec5689f9e9`),
+/// and the VK of the fixed `testdata/bls` known-answer triple. Every `groth16bls setup --dev` draws
+/// fresh randomness, so other dev setups produce different keys.
+pub const DEV_VERIFYING_KEY: &[u8] = include_bytes!("../testdata/bls/vk.portable.bin");
 
 /// fr.Hash domain separator for the per-commitment challenge (gnark `constraint.CommitmentDst`).
 const COMMITMENT_DST: &[u8] = b"bsb22-commitment";
 /// L from gnark `fr.Hash`: 16 + ceil(bits/8) = 16 + 32 = 48 bytes of XMD output per element.
 const FR_HASH_L: usize = 48;
 
-/// Parsed Cardano-v2 verifying key.
+/// Parsed portable verifying key.
 pub(crate) struct VerifyingKey {
     pub alpha_g1: G1Affine,
     pub beta_g2: G2Affine,
@@ -69,7 +69,7 @@ pub(crate) struct CommitmentKey {
     pub(crate) g_sigma_neg: G2Affine,
 }
 
-/// Parsed Cardano-v2 proof. `commitments_uncompressed[j]` is the exact 96-byte gnark hash input.
+/// Parsed portable proof. `commitments_uncompressed[j]` is the exact 96-byte gnark hash input.
 pub(crate) struct Proof {
     pub(crate) a: G1Affine,
     pub(crate) b: G2Affine,
@@ -200,7 +200,7 @@ pub(crate) fn parse_proof(bytes: &[u8]) -> Result<Proof> {
     })
 }
 
-/// parse_public reads the Cardano-v2 public.bin (u32 n_inner ‖ u32 n_limbs ‖ scalars 32 B BE);
+/// parse_public reads the portable public inputs (u32 n_inner ‖ u32 n_limbs ‖ scalars 32 B BE);
 /// requires n_limbs == 1 (native BLS scalars) and returns the n_inner field elements.
 pub(crate) fn parse_public(bytes: &[u8]) -> Result<Vec<Scalar>> {
     let mut r = Reader::new(bytes);
@@ -377,15 +377,15 @@ pub(crate) fn verify(vk: &VerifyingKey, proof: &Proof, public: &[Scalar]) -> Res
     Ok(())
 }
 
-/// verify_cardano parses the Cardano-v2 vk/proof/public byte blobs and verifies.
-pub fn verify_cardano(vk_bytes: &[u8], proof_bytes: &[u8], public_bytes: &[u8]) -> Result<()> {
+/// verify_portable parses the portable vk/proof/public byte blobs and verifies.
+pub fn verify_portable(vk_bytes: &[u8], proof_bytes: &[u8], public_bytes: &[u8]) -> Result<()> {
     let vk = parse_vk(vk_bytes)?;
     let proof = parse_proof(proof_bytes)?;
     let public = parse_public(public_bytes)?;
     verify(&vk, &proof, &public)
 }
 
-/// verify_seal verifies a Cardano-v2 vk + proof against public inputs supplied as canonical 32-byte
+/// verify_seal verifies a portable vk + proof against public inputs supplied as canonical 32-byte
 /// big-endian field elements (the risc0 5-input schema, recomputed from the receipt claim). This is
 /// the entry point the `Groth16Bls` receipt's `verify_integrity` uses.
 pub fn verify_seal(vk_bytes: &[u8], proof_bytes: &[u8], public_be: &[[u8; 32]]) -> Result<()> {
@@ -420,7 +420,7 @@ fn split_digest_be(d: &R0Digest) -> ([u8; 32], [u8; 32]) {
     (lo, hi)
 }
 
-/// verify_bls_receipt verifies a `Groth16Bls` receipt seal (Cardano-v2 proof bytes) by recomputing
+/// verify_bls_receipt verifies a `Groth16Bls` receipt seal (portable proof bytes) by recomputing
 /// the 5 public inputs from the claim the RISC0 way — [control_root_lo, control_root_hi,
 /// claim_digest_lo, claim_digest_hi, control_id] — then checking the pairing equation. The control
 /// id is the digest read as a (big-endian here) field element, matching the BN254 `Verifier`.
@@ -448,20 +448,20 @@ mod tests {
     // external artifact. The fixture was produced with risc0 v3.1.0 (the seal of an `identity_bls`
     // receipt, proved by `groth16bls prove --dev` on the gnark v0.16.5 circuit); the values are
     // duplicated here rather than imported.
-    const VK: &[u8] = include_bytes!("../testdata/bls/vk.cardano.bin");
-    const PROOF: &[u8] = include_bytes!("../testdata/bls/proof.cardano.bin");
-    const PUBLIC: &[u8] = include_bytes!("../testdata/bls/public.cardano.bin");
+    const VK: &[u8] = include_bytes!("../testdata/bls/vk.portable.bin");
+    const PROOF: &[u8] = include_bytes!("../testdata/bls/proof.portable.bin");
+    const PUBLIC: &[u8] = include_bytes!("../testdata/bls/public.portable.bin");
 
     #[test]
     fn accepts_real_proof() {
-        verify_cardano(VK, PROOF, PUBLIC).expect("real gnark proof must verify");
+        verify_portable(VK, PROOF, PUBLIC).expect("real gnark proof must verify");
     }
 
     #[test]
     fn rejects_tampered_proof() {
         let mut bad = PROOF.to_vec();
         bad[80] ^= 0x01;
-        assert!(verify_cardano(VK, &bad, PUBLIC).is_err());
+        assert!(verify_portable(VK, &bad, PUBLIC).is_err());
     }
 
     #[test]

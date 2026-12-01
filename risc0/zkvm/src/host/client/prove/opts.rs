@@ -76,8 +76,9 @@ pub enum ReceiptKind {
     Groth16 = 2,
 
     /// Request that a BLS12-381 [Groth16Receipt][crate::Groth16Receipt] be generated (the
-    /// `identity_bls` path), for Cardano settlement. Like [Self::Groth16] but over BLS12-381, so
-    /// it carries no BN254 dependency. Proven by the external `groth16bls` (gnark) prover.
+    /// `identity_bls` path), for verifiers that support BLS12-381 pairings. Like [Self::Groth16]
+    /// but over BLS12-381, so it carries no BN254 dependency. Proven by the external `groth16bls`
+    /// (gnark) prover.
     Groth16Bls = 3,
 }
 
@@ -175,7 +176,8 @@ impl ProverOpts {
     }
 
     /// Choose the prover that generates BLS12-381 Groth16 receipts (the `identity_bls` path), for
-    /// Cardano settlement. Constant size and BN254-free. Proven by the external `groth16bls` prover.
+    /// verifiers that support BLS12-381 pairings. Constant size and BN254-free. Proven by the
+    /// external `groth16bls` prover.
     pub fn groth16_bls() -> Self {
         Self {
             hashfn: "poseidon2".to_string(),

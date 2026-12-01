@@ -110,7 +110,7 @@ impl<Claim> Groth16Receipt<Claim> {
     }
 
     /// Verify the integrity of this receipt as a BLS12-381 Groth16 (`identity_bls`) receipt: the
-    /// seal is the Cardano-v2 proof bytes, and the 5 public inputs are recomputed from the claim
+    /// seal is the portable proof bytes, and the 5 public inputs are recomputed from the claim
     /// (control_root / claim_digest splits + the BLS identity control id), then checked with the
     /// native `risc0_groth16::verify_bls` verifier.
     ///
@@ -244,7 +244,7 @@ pub struct Groth16BlsReceiptVerifierParameters {
     /// Control ID, calculated with Poseidon over the BLS12-381 scalar field, with which the receipt
     /// is expected to verify.
     pub bls_control_id: Digest,
-    /// BLS12-381 Groth16 verifying key (Cardano-v2 bytes) with which the receipt is expected to
+    /// BLS12-381 Groth16 verifying key (portable bytes) with which the receipt is expected to
     /// verify.
     #[debug("{} bytes", verifying_key.len())]
     pub verifying_key: Vec<u8>,
@@ -252,7 +252,7 @@ pub struct Groth16BlsReceiptVerifierParameters {
 
 impl Groth16BlsReceiptVerifierParameters {
     /// Construct parameters for the default `identity_bls` control root + control id, bound to the
-    /// given BLS12-381 verifying key (Cardano-v2 bytes). The prover stamps the receipt with the
+    /// given BLS12-381 verifying key (portable bytes). The prover stamps the receipt with the
     /// digest of THIS key, so a relying party that configures a different key fails closed.
     ///
     /// There is intentionally no `Default`: pre-ceremony there is no trusted BLS verifying key, so a
@@ -340,10 +340,10 @@ mod tests {
         );
     }
 
-    // With the `bls` feature, the fixed `testdata/bls` proof of risc0-groth16 (risc0 v3.1.0, gnark
-    // v0.16.5 dev setup) verifies through the zkvm receipt path with the default parameters, i.e.
-    // this crate's ALLOWED_CONTROL_ROOT and BLS_IDENTITY_CONTROL_ID plus the dev key. A different
-    // claim digest is rejected.
+    // With the `bls` feature, the fixed known-answer proof (a copy of risc0-groth16's
+    // `testdata/bls/proof.portable.bin`; risc0 v3.1.0, gnark v0.16.5 dev setup) verifies through
+    // the zkvm receipt path with the default parameters, i.e. this crate's ALLOWED_CONTROL_ROOT and
+    // BLS_IDENTITY_CONTROL_ID plus the dev key. A different claim digest is rejected.
     #[cfg(feature = "bls")]
     #[test]
     fn groth16_bls_receipt_verifies_fixed_proof() {
@@ -351,7 +351,7 @@ mod tests {
         use crate::{MaybePruned, Unknown, VerifierContext};
         use risc0_zkp::{core::digest::Digest, verify::VerificationError};
 
-        const PROOF: &[u8] = include_bytes!("../../../groth16/testdata/bls/proof.cardano.bin");
+        const PROOF: &[u8] = include_bytes!("testdata/bls/proof.portable.bin");
         let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
             risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
         );
