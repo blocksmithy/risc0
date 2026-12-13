@@ -255,17 +255,28 @@ impl Groth16BlsReceiptVerifierParameters {
     /// given BLS12-381 verifying key (portable bytes). The prover stamps the receipt with the
     /// digest of THIS key, so a relying party that configures a different key fails closed.
     ///
-    /// There is intentionally no `Default`: pre-ceremony there is no trusted BLS verifying key, so a
-    /// verifier must obtain the correct key from a trusted source (the ceremony, packaged with the
-    /// verifier) and install it via [VerifierContext::with_groth16_bls_verifier_parameters]. For dev
+    /// There is intentionally no `Default`: a verifier states which key it trusts. For the
+    /// `small-ceremony-2026-12` key use `small_ceremony_2026_12()` (`bls` feature). For dev
     /// integration the explicit, clearly-insecure `risc0_groth16::verify_bls::DEV_VERIFYING_KEY`
-    /// (`bls` feature) may be passed here.
+    /// (`bls` feature) may be passed here. Install the parameters via
+    /// [VerifierContext::with_groth16_bls_verifier_parameters].
     pub fn with_verifying_key(verifying_key: Vec<u8>) -> Self {
         Self {
             control_root: ALLOWED_CONTROL_ROOT,
             bls_control_id: BLS_IDENTITY_CONTROL_ID,
             verifying_key,
         }
+    }
+
+    /// Construct parameters bound to the `small-ceremony-2026-12` verifying key
+    /// (`risc0_groth16::verify_bls::SMALL_CEREMONY_2026_12_VERIFYING_KEY`): the 10-participant
+    /// Phase-2 ceremony key that `groth16bls` proves with by default. A receipt from the default
+    /// prover verifies against these parameters without the caller supplying key bytes.
+    #[cfg(feature = "bls")]
+    pub fn small_ceremony_2026_12() -> Self {
+        Self::with_verifying_key(
+            risc0_groth16::verify_bls::SMALL_CEREMONY_2026_12_VERIFYING_KEY.to_vec(),
+        )
     }
 }
 
@@ -376,6 +387,72 @@ mod tests {
         );
         assert_eq!(
             wrong_claim.verify_integrity_bls_with_context(&ctx),
+            Err(VerificationError::InvalidProof)
+        );
+    }
+
+    // Pin the digest of the BLS params over the small-ceremony-2026-12 key. A receipt carries this
+    // digest as its verifier parameters; it changes if the key bytes, ALLOWED_CONTROL_ROOT or
+    // BLS_IDENTITY_CONTROL_ID change.
+    #[cfg(feature = "bls")]
+    #[test]
+    fn groth16_bls_small_ceremony_2026_12_parameters_are_stable() {
+        let params = super::Groth16BlsReceiptVerifierParameters::small_ceremony_2026_12();
+        assert_eq!(
+            params.digest(),
+            digest!("ebf1241a0e34376b12633512207da654592061404a56994920ce363428b0e234")
+        );
+    }
+
+    // The ceremony's default-mode end-to-end proof (a copy of risc0-groth16's
+    // `testdata/bls/small-ceremony-2026-12/proof.portable.bin`, proved from the same identity_bls
+    // seal as the dev fixture) verifies through the zkvm receipt path with the ceremony parameters.
+    // A wrong claim is rejected, and so is the same proof under the dev key.
+    #[cfg(feature = "bls")]
+    #[test]
+    fn groth16_bls_receipt_verifies_ceremony_proof() {
+        use super::{Groth16BlsReceiptVerifierParameters, Groth16Receipt};
+        use crate::{MaybePruned, Unknown, VerifierContext};
+        use risc0_zkp::{core::digest::Digest, verify::VerificationError};
+
+        const PROOF: &[u8] =
+            include_bytes!("testdata/bls/small-ceremony-2026-12.proof.portable.bin");
+        let params = Groth16BlsReceiptVerifierParameters::small_ceremony_2026_12();
+        let claim_digest =
+            digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
+        let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(params.clone());
+
+        let receipt = Groth16Receipt::<Unknown>::new(
+            PROOF.to_vec(),
+            MaybePruned::Pruned(claim_digest),
+            params.digest(),
+        );
+        receipt
+            .verify_integrity_bls_with_context(&ctx)
+            .expect("ceremony proof must verify against the claim it was produced for");
+
+        let wrong_claim = Groth16Receipt::<Unknown>::new(
+            PROOF.to_vec(),
+            MaybePruned::Pruned(Digest::ZERO),
+            params.digest(),
+        );
+        assert_eq!(
+            wrong_claim.verify_integrity_bls_with_context(&ctx),
+            Err(VerificationError::InvalidProof)
+        );
+
+        let dev_params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
+            risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
+        );
+        let dev_ctx =
+            VerifierContext::empty().with_groth16_bls_verifier_parameters(dev_params.clone());
+        let under_dev_key = Groth16Receipt::<Unknown>::new(
+            PROOF.to_vec(),
+            MaybePruned::Pruned(claim_digest),
+            dev_params.digest(),
+        );
+        assert_eq!(
+            under_dev_key.verify_integrity_bls_with_context(&dev_ctx),
             Err(VerificationError::InvalidProof)
         );
     }
