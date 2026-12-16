@@ -314,7 +314,7 @@ mod tests {
         );
         assert_eq!(
             params.digest(),
-            digest!("ee69c68b7e9b790a85d39fdf86ca0e61e85652a2f8b4c16df39fb364ce3e0cd5")
+            digest!("ca4a421f7611680579db9532bd478e672b43c439216a41a7d37ce6e1df0e70b1")
         );
     }
 
@@ -341,10 +341,10 @@ mod tests {
     }
 
     // With the `bls` feature, the fixed known-answer proof (a copy of risc0-groth16's
-    // `testdata/bls/proof.portable.bin`; risc0 v3.1.0, gnark v0.16.5 dev setup) verifies through
-    // the zkvm receipt path, given the verifier parameters it was produced with (risc0 v3.1.0
-    // control root and BLS identity control id, the dev key). A different claim digest is rejected,
-    // and so is the proof under this crate's current control root and control id.
+    // `testdata/bls/proof.portable.bin`; risc0 v3.2.0, gnark v0.16.5 dev setup) verifies through
+    // the zkvm receipt path with the default parameters, i.e. this crate's ALLOWED_CONTROL_ROOT and
+    // BLS_IDENTITY_CONTROL_ID plus the dev key. A different claim digest is rejected, and so is the
+    // proof under another control root or control id (here those of risc0 v3.1.0).
     #[cfg(feature = "bls")]
     #[test]
     fn groth16_bls_receipt_verifies_fixed_proof() {
@@ -353,18 +353,12 @@ mod tests {
         use risc0_zkp::{core::digest::Digest, verify::VerificationError};
 
         const PROOF: &[u8] = include_bytes!("testdata/bls/proof.portable.bin");
-        let params = Groth16BlsReceiptVerifierParameters {
-            control_root: digest!(
-                "e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d"
-            ),
-            bls_control_id: digest!(
-                "acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d"
-            ),
-            verifying_key: risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
-        };
-        // Claim digest of the source receipt (an identity_bls receipt, risc0 v3.1.0).
+        let params = Groth16BlsReceiptVerifierParameters::with_verifying_key(
+            risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
+        );
+        // Claim digest of the source receipt (an identity_bls receipt, risc0 v3.2.0).
         let claim_digest =
-            digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f");
+            digest!("f954a01f8b13c8941496294a2f8efff01b4b37a70c0766f436d7d353af0213f7");
         let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(params.clone());
 
         let receipt = Groth16Receipt::<Unknown>::new(
@@ -386,18 +380,29 @@ mod tests {
             Err(VerificationError::InvalidProof)
         );
 
-        let current = Groth16BlsReceiptVerifierParameters::with_verifying_key(
-            risc0_groth16::verify_bls::DEV_VERIFYING_KEY.to_vec(),
-        );
-        let old_proof = Groth16Receipt::<Unknown>::new(
-            PROOF.to_vec(),
-            MaybePruned::Pruned(claim_digest),
-            current.digest(),
-        );
-        let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(current);
-        assert_eq!(
-            old_proof.verify_integrity_bls_with_context(&ctx),
-            Err(VerificationError::InvalidProof)
-        );
+        let other_root = Groth16BlsReceiptVerifierParameters {
+            control_root: digest!(
+                "e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d"
+            ),
+            ..params.clone()
+        };
+        let other_id = Groth16BlsReceiptVerifierParameters {
+            bls_control_id: digest!(
+                "acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d"
+            ),
+            ..params
+        };
+        for other in [other_root, other_id] {
+            let receipt = Groth16Receipt::<Unknown>::new(
+                PROOF.to_vec(),
+                MaybePruned::Pruned(claim_digest),
+                other.digest(),
+            );
+            let ctx = VerifierContext::empty().with_groth16_bls_verifier_parameters(other);
+            assert_eq!(
+                receipt.verify_integrity_bls_with_context(&ctx),
+                Err(VerificationError::InvalidProof)
+            );
+        }
     }
 }
