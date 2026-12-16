@@ -38,33 +38,14 @@ use risc0_zkp::core::digest::Digest as R0Digest;
 use sha2::{Digest, Sha256};
 
 /// INSECURE dev verifying key (portable bytes) for the `identity_bls` Groth16 circuit, produced
-/// by `groth16bls setup --dev`. Its toxic waste is known — for RISC0 dev mode only. Outside dev
-/// mode use [SMALL_CEREMONY_2026_12_VERIFYING_KEY].
+/// by `groth16bls setup --dev`. Its toxic waste is known — for RISC0 dev mode only. The production
+/// (Phase-2 ceremony) VK must replace this before any non-dev use.
 ///
 /// This is the dev key of the gnark v0.16.5 circuit built on the risc0 v3.1.0 recursion tables
 /// (constraint system sha256 `714955459003ba3ecdfad4b11136b78f1ff66ba9402501eec64c0fec5689f9e9`),
 /// and the VK of the fixed `testdata/bls` known-answer triple. Every `groth16bls setup --dev` draws
 /// fresh randomness, so other dev setups produce different keys.
 pub const DEV_VERIFYING_KEY: &[u8] = include_bytes!("../testdata/bls/vk.portable.bin");
-
-/// BLS12-381 Groth16 verifying key (portable bytes) from the `small-ceremony-2026-12` Phase-2 MPC
-/// ceremony for the `identity_bls` circuit. Sound if at least one of the 10 contributors discarded
-/// their secret. `groth16bls` proves with this key by default.
-///
-/// - circuit: gnark v0.16.5 on the risc0 v3.1.0 recursion tables, constraint system sha256
-///   `714955459003ba3ecdfad4b11136b78f1ff66ba9402501eec64c0fec5689f9e9`;
-/// - sha256 of these bytes (the `groth16bls` VK gate):
-///   `075543f43bec37e983d6e8c7612895675654a2e10ef661fe6046956811d7e412`;
-/// - sha256 of the gnark `vk.bin` (ceremony fingerprint):
-///   `26abd9db3def0d8a724bf5b67bf432ba0d5071dfa664cba9db3fea3399e31a72`;
-/// - phase 1: Filecoin powers of tau; phase 2: gnark-mpc-ceremony v0.2.0, finalized 2026-12-11
-///   with the Cardano mainnet block hash
-///   `097c65cca868ba541cf8b9df69ef30a4dda77274788efd6f1656e9a6098bcc71` (block 14314725) as beacon;
-/// - published as release `keys-small-ceremony-2026-12` of `blocksmithy/risc0-groth16-bls`.
-///
-/// It replaces the revoked `small-ceremony-2026-06` key.
-pub const SMALL_CEREMONY_2026_12_VERIFYING_KEY: &[u8] =
-    include_bytes!("../keys/bls/small-ceremony-2026-12.vk.portable.bin");
 
 /// fr.Hash domain separator for the per-commitment challenge (gnark `constraint.CommitmentDst`).
 const COMMITMENT_DST: &[u8] = b"bsb22-commitment";
@@ -605,116 +586,5 @@ mod tests {
         let control_id =
             risc0_zkp::digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d");
         assert!(verify_bls_receipt(PROOF, &control_root, &wrong_claim, &control_id, VK).is_err());
-    }
-
-    // ---- small-ceremony-2026-12 ----
-    //
-    // CEREMONY_PROOF is the ceremony's default-mode end-to-end proof (`groth16bls prove` with no
-    // --keys, keys fetched from the release) on the same `identity_bls` seal as the dev fixture
-    // above; downstream suites use the same proof. Its public inputs are byte-identical to
-    // `testdata/bls/public.portable.bin` (they depend on the claim and the control ids, not on the
-    // key), so PUBLIC and the claim/control constants above apply to it unchanged.
-    const CEREMONY_PROOF: &[u8] =
-        include_bytes!("../testdata/bls/small-ceremony-2026-12/proof.portable.bin");
-
-    fn fixture_digests() -> (R0Digest, R0Digest, R0Digest) {
-        (
-            risc0_zkp::digest!("e6feef13db7aed4a731c7b0852de1f5c89b137726073f625d05333184d3a551d"),
-            risc0_zkp::digest!("c6fa1f400c3a610f31cefbad06493e283ff6c1b50fc6fb9d526be2bc70e94e7f"),
-            risc0_zkp::digest!("acb4279b0e36f4c80040b8f019ebf13b751b6afeede44e5d320dbd3811e8070d"),
-        )
-    }
-
-    // Pin the embedded ceremony key to the published VK gate, so a changed byte fails here.
-    #[test]
-    fn ceremony_vk_matches_published_gate() {
-        let got: [u8; 32] = Sha256::digest(SMALL_CEREMONY_2026_12_VERIFYING_KEY).into();
-        assert_eq!(
-            hex::encode(got),
-            "075543f43bec37e983d6e8c7612895675654a2e10ef661fe6046956811d7e412"
-        );
-        parse_vk(SMALL_CEREMONY_2026_12_VERIFYING_KEY).expect("ceremony vk must parse");
-    }
-
-    #[test]
-    fn ceremony_proof_verifies_portable() {
-        verify_portable(SMALL_CEREMONY_2026_12_VERIFYING_KEY, CEREMONY_PROOF, PUBLIC)
-            .expect("ceremony proof must verify against the ceremony vk");
-    }
-
-    #[test]
-    fn ceremony_proof_verifies_receipt() {
-        let (control_root, claim_digest, control_id) = fixture_digests();
-        verify_bls_receipt(
-            CEREMONY_PROOF,
-            &control_root,
-            &claim_digest,
-            &control_id,
-            SMALL_CEREMONY_2026_12_VERIFYING_KEY,
-        )
-        .expect("ceremony proof must verify against its source claim");
-    }
-
-    #[test]
-    fn ceremony_proof_rejects_wrong_claim() {
-        let (control_root, _, control_id) = fixture_digests();
-        let wrong_claim =
-            risc0_zkp::digest!("0000000000000000000000000000000000000000000000000000000000000001");
-        assert!(verify_bls_receipt(
-            CEREMONY_PROOF,
-            &control_root,
-            &wrong_claim,
-            &control_id,
-            SMALL_CEREMONY_2026_12_VERIFYING_KEY,
-        )
-        .is_err());
-    }
-
-    // Every single-bit flip of the real claim digest must be rejected: the proof binds all 256 bits
-    // of the claim, not just enough of them to tell it apart from an arbitrary other digest.
-    #[test]
-    fn ceremony_proof_rejects_every_one_bit_claim_flip() {
-        let (control_root, claim_digest, control_id) = fixture_digests();
-        let claim: [u8; 32] = claim_digest.as_bytes().try_into().unwrap();
-        for byte in 0..32 {
-            for bit in 0..8 {
-                let mut flipped = claim;
-                flipped[byte] ^= 1 << bit;
-                assert!(
-                    verify_bls_receipt(
-                        CEREMONY_PROOF,
-                        &control_root,
-                        &R0Digest::from(flipped),
-                        &control_id,
-                        SMALL_CEREMONY_2026_12_VERIFYING_KEY,
-                    )
-                    .is_err(),
-                    "claim with byte {byte} bit {bit} flipped verified!"
-                );
-            }
-        }
-    }
-
-    // The keys are not interchangeable: a ceremony proof fails under the dev key, and a dev proof
-    // fails under the ceremony key.
-    #[test]
-    fn ceremony_and_dev_keys_do_not_cross_verify() {
-        let (control_root, claim_digest, control_id) = fixture_digests();
-        assert!(verify_bls_receipt(
-            CEREMONY_PROOF,
-            &control_root,
-            &claim_digest,
-            &control_id,
-            DEV_VERIFYING_KEY,
-        )
-        .is_err());
-        assert!(verify_bls_receipt(
-            PROOF,
-            &control_root,
-            &claim_digest,
-            &control_id,
-            SMALL_CEREMONY_2026_12_VERIFYING_KEY,
-        )
-        .is_err());
     }
 }
