@@ -21,6 +21,7 @@ use risc0_zkp::core::{
     digest::Digest,
     hash::{
         hash_suite_from_name, poseidon2::Poseidon2HashSuite, poseidon_254::Poseidon254HashSuite,
+        poseidon_bls::PoseidonBlsHashSuite,
     },
 };
 use risc0_zkvm::{
@@ -135,12 +136,15 @@ impl Bootstrap {
 
         let bn254_identity_control_id = Self::generate_identity_bn254_control_id();
         tracing::info!("Computed bn254_identity_control_id: {bn254_identity_control_id}");
+        let bls_identity_control_id = Self::generate_identity_bls_control_id();
+        tracing::info!("Computed bls_identity_control_id: {bls_identity_control_id}");
         let contents = format!(
             include_str!("templates/control_id_zkr.rs"),
             MIN_LIFT_PO2,
             Self::format_control_ids(&allowed_control_ids),
             allowed_control_root,
             bn254_identity_control_id,
+            bls_identity_control_id,
             poseidon2_control_ids.len(),
             Self::format_control_ids_with_name(&poseidon2_control_ids),
             sha256_control_ids.len(),
@@ -177,6 +181,13 @@ impl Bootstrap {
         let program = get_zkr("identity.zkr", RECURSION_PO2).unwrap();
         program
             .compute_control_id(Poseidon254HashSuite::new_suite())
+            .unwrap()
+    }
+
+    pub fn generate_identity_bls_control_id() -> Digest {
+        let program = get_zkr("identity.zkr", RECURSION_PO2).unwrap();
+        program
+            .compute_control_id(PoseidonBlsHashSuite::new_suite())
             .unwrap()
     }
 

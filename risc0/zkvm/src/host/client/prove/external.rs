@@ -69,6 +69,10 @@ impl Prover for ExternalProver {
             | (
                 InnerReceipt::Groth16(_),
                 ReceiptKind::Composite | ReceiptKind::Succinct | ReceiptKind::Groth16,
+            )
+            | (
+                InnerReceipt::Groth16Bls(_),
+                ReceiptKind::Composite | ReceiptKind::Succinct | ReceiptKind::Groth16Bls,
             ) => Ok(receipt.clone()),
             // Compression is always a no-op in dev mode
             (InnerReceipt::Fake { .. }, _) => {

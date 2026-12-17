@@ -18,6 +18,8 @@ pub mod blake2b;
 pub mod poseidon2;
 #[cfg(feature = "prove")]
 pub mod poseidon_254;
+#[cfg(feature = "prove")]
+pub mod poseidon_bls;
 pub mod sha;
 
 use alloc::{boxed::Box, rc::Rc, string::String};
@@ -109,6 +111,8 @@ pub fn hash_suite_from_name(name: impl AsRef<str>) -> Option<HashSuite<BabyBear>
         "blake2b" => Some(blake2b::Blake2bCpuHashSuite::new_suite()),
         #[cfg(feature = "prove")]
         "poseidon_254" => Some(poseidon_254::Poseidon254HashSuite::new_suite()),
+        #[cfg(feature = "prove")]
+        "poseidon_bls" => Some(poseidon_bls::PoseidonBlsHashSuite::new_suite()),
         _ => None,
     }
 }

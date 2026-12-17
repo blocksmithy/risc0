@@ -22,7 +22,7 @@ use crate::{
     host::{
         client::prove::opts::ReceiptKind,
         prove_info::ProveInfo,
-        recursion::{identity_p254, join, lift, resolve},
+        recursion::{identity_bls, identity_p254, join, lift, resolve},
         server::{exec::executor::ExecutorImpl, prove::union_peak::UnionPeak},
     },
     mmr::MerkleMountainAccumulator,
@@ -202,6 +202,20 @@ impl ProverServer for ProverImpl {
             });
         }
 
+        if self.opts.receipt_kind == ReceiptKind::Groth16Bls {
+            let groth16_receipt =
+                self.succinct_to_groth16_bls(&succinct_receipt, self.opts.dev_mode())?;
+            let receipt = Receipt::new(
+                InnerReceipt::Groth16Bls(groth16_receipt),
+                session.journal.clone().unwrap_or_default().bytes,
+            );
+            return Ok(ProveInfo {
+                receipt,
+                work_receipt: work_receipt.map(Into::into),
+                stats: session.stats(),
+            });
+        }
+
         let groth16_receipt = self.succinct_to_groth16(&succinct_receipt)?;
 
         if self.opts.receipt_kind == ReceiptKind::Groth16 {
@@ -353,6 +367,13 @@ impl ProverServer for ProverImpl {
     ) -> Result<SuccinctReceipt<ReceiptClaim>> {
         // TODO: figure out how to verify this
         identity_p254(a)
+    }
+
+    fn identity_bls(
+        &self,
+        a: &SuccinctReceipt<ReceiptClaim>,
+    ) -> Result<SuccinctReceipt<ReceiptClaim>> {
+        identity_bls(a)
     }
 
     fn prove_keccak(

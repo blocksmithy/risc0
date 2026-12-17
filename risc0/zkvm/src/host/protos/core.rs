@@ -49,7 +49,7 @@ pub struct ReceiptMetadata {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct InnerReceipt {
-    #[prost(oneof = "inner_receipt::Kind", tags = "1, 2, 3, 4")]
+    #[prost(oneof = "inner_receipt::Kind", tags = "1, 2, 3, 4, 5")]
     pub kind: ::core::option::Option<inner_receipt::Kind>,
 }
 /// Nested message and enum types in `InnerReceipt`.
@@ -65,6 +65,8 @@ pub mod inner_receipt {
         Fake(super::FakeReceipt),
         #[prost(message, tag = "4")]
         Groth16(super::Groth16Receipt),
+        #[prost(message, tag = "5")]
+        Groth16Bls(super::Groth16Receipt),
     }
 }
 #[allow(clippy::derive_partial_eq_without_eq)]

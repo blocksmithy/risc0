@@ -14,6 +14,7 @@
 
 //! # Groth16 Prover
 
+mod bls;
 #[cfg(feature = "cuda")]
 mod cuda;
 #[cfg(not(feature = "cuda"))]
@@ -25,6 +26,7 @@ use anyhow::Result;
 
 use crate::Seal;
 
+pub use self::bls::{shrink_wrap_bls, BlsShrinkWrap};
 pub use self::seal_to_json::to_json;
 
 /// Produce a Groth16 proof from an `identity_p254` seal.

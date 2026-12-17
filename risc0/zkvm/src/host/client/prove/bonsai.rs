@@ -167,6 +167,10 @@ impl Prover for BonsaiProver {
             }
             // If they requested a groth16 receipts, we need to continue.
             ReceiptKind::Groth16 => {}
+            // BLS Groth16 (identity_bls) is produced by the local `groth16bls` prover, not Bonsai.
+            ReceiptKind::Groth16Bls => {
+                bail!("BonsaiProver does not support the Groth16Bls receipt kind; use the local prover");
+            }
         }
 
         // Request that Bonsai compress further, to Groth16.
@@ -227,7 +231,15 @@ impl Prover for BonsaiProver {
             | (
                 InnerReceipt::Groth16(_),
                 ReceiptKind::Composite | ReceiptKind::Succinct | ReceiptKind::Groth16,
+            )
+            | (
+                InnerReceipt::Groth16Bls(_),
+                ReceiptKind::Composite | ReceiptKind::Succinct | ReceiptKind::Groth16Bls,
             ) => Ok(receipt.clone()),
+            // Bonsai cannot produce BLS Groth16; that is the local `groth16bls` prover's job.
+            (_, ReceiptKind::Groth16Bls) => {
+                bail!("BonsaiProver does not support the Groth16Bls receipt kind; use the local prover");
+            }
             // Compression is always a no-op in dev mode
             (InnerReceipt::Fake { .. }, _) => {
                 ensure!(

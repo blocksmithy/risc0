@@ -46,7 +46,9 @@ use crate::{
     Assumption, Assumptions, MaybePruned, Output, PrunedValueError, ReceiptClaim,
 };
 
-pub use self::groth16::{Groth16Receipt, Groth16ReceiptVerifierParameters};
+pub use self::groth16::{
+    Groth16BlsReceiptVerifierParameters, Groth16Receipt, Groth16ReceiptVerifierParameters,
+};
 
 pub use self::{
     composite::{CompositeReceipt, CompositeReceiptVerifierParameters},
@@ -331,6 +333,13 @@ pub enum InnerReceipt {
 
     /// A [FakeReceipt], with no cryptographic integrity, used only for development.
     Fake(FakeReceipt<ReceiptClaim>),
+
+    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path), for verifiers that support
+    /// BLS12-381 pairings.
+    ///
+    /// Declared last so the binary (bincode / borsh) variant indices of the upstream variants stay
+    /// unchanged.
+    Groth16Bls(Groth16Receipt<ReceiptClaim>),
 }
 
 impl InnerReceipt {
@@ -349,6 +358,7 @@ impl InnerReceipt {
         match self {
             Self::Composite(inner) => inner.verify_integrity_with_context(ctx),
             Self::Groth16(inner) => inner.verify_integrity_with_context(ctx),
+            Self::Groth16Bls(inner) => inner.verify_integrity_bls_with_context(ctx),
             Self::Succinct(inner) => inner.verify_integrity_with_context(ctx),
             Self::Fake(inner) => inner.verify_integrity_with_context(ctx),
         }
@@ -386,6 +396,7 @@ impl InnerReceipt {
         match self {
             Self::Composite(ref inner) => Ok(inner.claim()?.into()),
             Self::Groth16(ref inner) => Ok(inner.claim.clone()),
+            Self::Groth16Bls(ref inner) => Ok(inner.claim.clone()),
             Self::Succinct(ref inner) => Ok(inner.claim.clone()),
             Self::Fake(ref inner) => Ok(inner.claim.clone()),
         }
@@ -396,6 +407,7 @@ impl InnerReceipt {
         match self {
             Self::Composite(ref inner) => inner.verifier_parameters,
             Self::Groth16(ref inner) => inner.verifier_parameters,
+            Self::Groth16Bls(ref inner) => inner.verifier_parameters,
             Self::Succinct(ref inner) => inner.verifier_parameters,
             Self::Fake(_) => Digest::ZERO,
         }
@@ -407,6 +419,7 @@ impl InnerReceipt {
             Self::Composite(receipt) => receipt.seal_size(),
             Self::Succinct(receipt) => receipt.seal_size(),
             Self::Groth16(receipt) => receipt.seal_size(),
+            Self::Groth16Bls(receipt) => receipt.seal_size(),
             Self::Fake(_) => 0,
         }
     }
@@ -449,6 +462,12 @@ pub enum GenericReceipt<Claim> {
 
     /// A [FakeReceipt], with no cryptographic integrity, used only for development.
     Fake(FakeReceipt<Claim>),
+
+    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path).
+    ///
+    /// Declared last so the binary (bincode / borsh) variant indices of the upstream variants stay
+    /// unchanged.
+    Groth16Bls(Groth16Receipt<Claim>),
 }
 
 impl<Claim> GenericReceipt<Claim> {
@@ -469,9 +488,10 @@ impl<Claim> GenericReceipt<Claim> {
     where
         Claim: risc0_binfmt::Digestible + core::fmt::Debug,
     {
-        tracing::debug!("InnerReceipt::verify_integrity_with_context");
+        tracing::debug!("GenericReceipt::verify_integrity_with_context");
         match self {
             Self::Groth16(inner) => inner.verify_integrity_with_context(ctx),
+            Self::Groth16Bls(inner) => inner.verify_integrity_bls_with_context(ctx),
             Self::Succinct(inner) => inner.verify_integrity_with_context(ctx),
             Self::Fake(inner) => inner.verify_integrity_with_context(ctx),
         }
@@ -502,6 +522,7 @@ impl<Claim> GenericReceipt<Claim> {
     {
         match self {
             Self::Groth16(ref inner) => inner.claim.clone(),
+            Self::Groth16Bls(ref inner) => inner.claim.clone(),
             Self::Succinct(ref inner) => inner.claim.clone(),
             Self::Fake(ref inner) => inner.claim.clone(),
         }
@@ -511,6 +532,7 @@ impl<Claim> GenericReceipt<Claim> {
     pub fn verifier_parameters(&self) -> Digest {
         match self {
             Self::Groth16(ref inner) => inner.verifier_parameters,
+            Self::Groth16Bls(ref inner) => inner.verifier_parameters,
             Self::Succinct(ref inner) => inner.verifier_parameters,
             Self::Fake(_) => Digest::ZERO,
         }
@@ -521,6 +543,7 @@ impl<Claim> GenericReceipt<Claim> {
         match self {
             Self::Succinct(receipt) => receipt.seal_size(),
             Self::Groth16(receipt) => receipt.seal_size(),
+            Self::Groth16Bls(receipt) => receipt.seal_size(),
             Self::Fake(_) => 0,
         }
     }
@@ -534,6 +557,8 @@ impl<Claim> GenericReceipt<Claim> {
         match self {
             Self::Succinct(receipt) => receipt.into_unknown().into(),
             Self::Groth16(receipt) => receipt.into_unknown().into(),
+            // From<Groth16Receipt> maps to Groth16, so construct the BLS arm explicitly.
+            Self::Groth16Bls(receipt) => GenericReceipt::Groth16Bls(receipt.into_unknown()),
             Self::Fake(receipt) => receipt.into_unknown().into(),
         }
     }
@@ -791,6 +816,12 @@ pub enum InnerAssumptionReceipt {
 
     /// A [FakeReceipt], with no cryptographic integrity, used only for development.
     Fake(FakeReceipt<Unknown>),
+
+    /// A [Groth16Receipt] over BLS12-381 (the `identity_bls` path).
+    ///
+    /// Declared last so the binary (bincode / borsh) variant indices of the upstream variants stay
+    /// unchanged.
+    Groth16Bls(Groth16Receipt<Unknown>),
 }
 
 impl InnerAssumptionReceipt {
@@ -803,6 +834,7 @@ impl InnerAssumptionReceipt {
         match self {
             Self::Composite(inner) => inner.verify_integrity_with_context(ctx),
             Self::Groth16(inner) => inner.verify_integrity_with_context(ctx),
+            Self::Groth16Bls(inner) => inner.verify_integrity_bls_with_context(ctx),
             Self::Succinct(inner) => inner.verify_integrity_with_context(ctx),
             Self::Fake(inner) => inner.verify_integrity_with_context(ctx),
         }
@@ -842,6 +874,7 @@ impl InnerAssumptionReceipt {
         match self {
             Self::Composite(ref inner) => Ok(inner.claim()?.digest()),
             Self::Groth16(ref inner) => Ok(inner.claim.digest()),
+            Self::Groth16Bls(ref inner) => Ok(inner.claim.digest()),
             Self::Succinct(ref inner) => Ok(inner.claim.digest()),
             Self::Fake(ref inner) => Ok(inner.claim.digest()),
         }
@@ -852,6 +885,7 @@ impl InnerAssumptionReceipt {
         match self {
             Self::Composite(ref inner) => inner.verifier_parameters,
             Self::Groth16(ref inner) => inner.verifier_parameters,
+            Self::Groth16Bls(ref inner) => inner.verifier_parameters,
             Self::Succinct(ref inner) => inner.verifier_parameters,
             Self::Fake(_) => Digest::ZERO,
         }
@@ -863,6 +897,7 @@ impl InnerAssumptionReceipt {
             Self::Composite(receipt) => receipt.seal_size(),
             Self::Succinct(receipt) => receipt.seal_size(),
             Self::Groth16(receipt) => receipt.seal_size(),
+            Self::Groth16Bls(receipt) => receipt.seal_size(),
             Self::Fake(_) => 0,
         }
     }
@@ -874,6 +909,7 @@ impl From<InnerReceipt> for InnerAssumptionReceipt {
             InnerReceipt::Composite(x) => InnerAssumptionReceipt::Composite(x),
             InnerReceipt::Succinct(x) => InnerAssumptionReceipt::Succinct(x.into_unknown()),
             InnerReceipt::Groth16(x) => InnerAssumptionReceipt::Groth16(x.into_unknown()),
+            InnerReceipt::Groth16Bls(x) => InnerAssumptionReceipt::Groth16Bls(x.into_unknown()),
             InnerReceipt::Fake(x) => InnerAssumptionReceipt::Fake(x.into_unknown()),
         }
     }
@@ -887,6 +923,7 @@ where
         match value {
             GenericReceipt::Succinct(x) => InnerAssumptionReceipt::Succinct(x.into_unknown()),
             GenericReceipt::Groth16(x) => InnerAssumptionReceipt::Groth16(x.into_unknown()),
+            GenericReceipt::Groth16Bls(x) => InnerAssumptionReceipt::Groth16Bls(x.into_unknown()),
             GenericReceipt::Fake(x) => InnerAssumptionReceipt::Fake(x.into_unknown()),
         }
     }
@@ -913,6 +950,9 @@ pub struct VerifierContext {
     /// Parameters for verification of [Groth16Receipt].
     pub groth16_verifier_parameters: Option<Groth16ReceiptVerifierParameters>,
 
+    /// Parameters for verification of a BLS12-381 Groth16 (`identity_bls`) [Groth16Receipt].
+    pub groth16_bls_verifier_parameters: Option<Groth16BlsReceiptVerifierParameters>,
+
     /// Whether or not dev-mode is enabled. If enabled, fake receipts will verify successfully.
     pub(crate) dev_mode: bool,
 }
@@ -925,6 +965,7 @@ impl VerifierContext {
             segment_verifier_parameters: None,
             succinct_verifier_parameters: None,
             groth16_verifier_parameters: None,
+            groth16_bls_verifier_parameters: None,
             dev_mode: false,
         }
     }
@@ -952,6 +993,10 @@ impl VerifierContext {
             groth16_verifier_parameters: Some(Groth16ReceiptVerifierParameters::from_max_po2(
                 po2_max,
             )),
+            // No default BLS verifying key exists pre-ceremony, so a Groth16Bls receipt fails closed
+            // (VerifierParametersMissing) unless the relying party installs the trusted key via
+            // with_groth16_bls_verifier_parameters. (Install the ceremony params here once it lands.)
+            groth16_bls_verifier_parameters: None,
             dev_mode: crate::is_dev_mode_enabled_via_environment(),
         }
     }
@@ -996,6 +1041,15 @@ impl VerifierContext {
         self
     }
 
+    /// Return [VerifierContext] with the given [Groth16BlsReceiptVerifierParameters] set.
+    pub fn with_groth16_bls_verifier_parameters(
+        mut self,
+        params: Groth16BlsReceiptVerifierParameters,
+    ) -> Self {
+        self.groth16_bls_verifier_parameters = Some(params);
+        self
+    }
+
     /// Return [VerifierContext] with is_dev_mode enabled or disabled.
     pub fn with_dev_mode(mut self, dev_mode: bool) -> Self {
         if cfg!(feature = "disable-dev-mode") && dev_mode {
@@ -1033,6 +1087,8 @@ impl Default for VerifierContext {
             segment_verifier_parameters: Some(Default::default()),
             succinct_verifier_parameters: Some(Default::default()),
             groth16_verifier_parameters: Some(Default::default()),
+            // Fail closed: no trusted BLS verifying key pre-ceremony (see from_max_po2).
+            groth16_bls_verifier_parameters: None,
             dev_mode: crate::is_dev_mode_enabled_via_environment(),
         }
     }
@@ -1189,5 +1245,54 @@ mod tests {
             .err()
             .unwrap();
         assert_eq!(err, VerificationError::JournalDigestMismatch);
+    }
+
+    // bincode and borsh tag enum variants by declaration order. Groth16Bls is a fork addition and
+    // must stay the last variant, so the upstream variants keep upstream's indices
+    // (InnerReceipt / InnerAssumptionReceipt: Groth16 = 2, Fake = 3; GenericReceipt: Groth16 = 1,
+    // Fake = 2).
+    #[test]
+    fn receipt_enum_variant_indices_match_upstream() {
+        use super::{GenericReceipt, Groth16Receipt, InnerAssumptionReceipt};
+
+        fn bincode_tag<T: ::serde::Serialize>(value: &T) -> u32 {
+            let bytes = bincode::serialize(value).unwrap();
+            u32::from_le_bytes(bytes[..4].try_into().unwrap())
+        }
+        fn borsh_tag<T: borsh::BorshSerialize>(value: &T) -> u32 {
+            borsh::to_vec(value).unwrap()[0].into()
+        }
+
+        let g = Groth16Receipt::<ReceiptClaim>::new(
+            vec![],
+            MaybePruned::Pruned(Digest::ZERO),
+            Digest::ZERO,
+        );
+        let f = FakeReceipt::<ReceiptClaim>::new(MaybePruned::Pruned(Digest::ZERO));
+
+        for (receipt, index) in [
+            (InnerReceipt::Groth16(g.clone()), 2),
+            (InnerReceipt::Fake(f.clone()), 3),
+            (InnerReceipt::Groth16Bls(g.clone()), 4),
+        ] {
+            assert_eq!(bincode_tag(&receipt), index, "bincode {receipt:?}");
+            assert_eq!(borsh_tag(&receipt), index, "borsh {receipt:?}");
+        }
+        for (receipt, index) in [
+            (GenericReceipt::Groth16(g.clone()), 1),
+            (GenericReceipt::Fake(f.clone()), 2),
+            (GenericReceipt::Groth16Bls(g.clone()), 3),
+        ] {
+            assert_eq!(bincode_tag(&receipt), index, "bincode {receipt:?}");
+            assert_eq!(borsh_tag(&receipt), index, "borsh {receipt:?}");
+        }
+        for (receipt, index) in [
+            (InnerAssumptionReceipt::Groth16(g.clone().into_unknown()), 2),
+            (InnerAssumptionReceipt::Fake(f.into_unknown()), 3),
+            (InnerAssumptionReceipt::Groth16Bls(g.into_unknown()), 4),
+        ] {
+            assert_eq!(bincode_tag(&receipt), index, "bincode {receipt:?}");
+            assert_eq!(borsh_tag(&receipt), index, "borsh {receipt:?}");
+        }
     }
 }

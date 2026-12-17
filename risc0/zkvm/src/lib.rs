@@ -170,10 +170,10 @@ pub use self::{
     },
     receipt::{
         AssumptionReceipt, CompositeReceipt, CompositeReceiptVerifierParameters, FakeReceipt,
-        GenericReceipt, Groth16Receipt, Groth16ReceiptVerifierParameters, InnerAssumptionReceipt,
-        InnerReceipt, Journal, Receipt, ReceiptMetadata, SegmentReceipt,
-        SegmentReceiptVerifierParameters, SuccinctReceipt, SuccinctReceiptVerifierParameters,
-        VerifierContext, DEFAULT_MAX_PO2,
+        GenericReceipt, Groth16BlsReceiptVerifierParameters, Groth16Receipt,
+        Groth16ReceiptVerifierParameters, InnerAssumptionReceipt, InnerReceipt, Journal, Receipt,
+        ReceiptMetadata, SegmentReceipt, SegmentReceiptVerifierParameters, SuccinctReceipt,
+        SuccinctReceiptVerifierParameters, VerifierContext, DEFAULT_MAX_PO2,
     },
 };
 

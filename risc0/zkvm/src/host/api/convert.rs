@@ -282,6 +282,7 @@ impl TryFrom<pb::api::ProverOpts> for ProverOpts {
                 0 => ReceiptKind::Composite,
                 1 => ReceiptKind::Succinct,
                 2 => ReceiptKind::Groth16,
+                3 => ReceiptKind::Groth16Bls,
                 value => panic!("Unknown receipt kind number: {value}"),
             },
             control_ids: opts
@@ -659,6 +660,9 @@ impl TryFrom<InnerReceipt> for pb::core::InnerReceipt {
                 InnerReceipt::Groth16(inner) => {
                     pb::core::inner_receipt::Kind::Groth16(inner.try_into()?)
                 }
+                InnerReceipt::Groth16Bls(inner) => {
+                    pb::core::inner_receipt::Kind::Groth16Bls(inner.try_into()?)
+                }
             }),
         })
     }
@@ -677,6 +681,9 @@ impl TryFrom<pb::core::InnerReceipt> for InnerReceipt {
                     Self::Composite(inner.try_into()?)
                 }
                 pb::core::inner_receipt::Kind::Groth16(inner) => Self::Groth16(inner.try_into()?),
+                pb::core::inner_receipt::Kind::Groth16Bls(inner) => {
+                    Self::Groth16Bls(inner.try_into()?)
+                }
                 pb::core::inner_receipt::Kind::Succinct(inner) => Self::Succinct(inner.try_into()?),
                 pb::core::inner_receipt::Kind::Fake(inner) => Self::Fake(inner.try_into()?),
             },
@@ -708,6 +715,9 @@ impl TryFrom<InnerAssumptionReceipt> for pb::core::InnerReceipt {
                 InnerAssumptionReceipt::Groth16(inner) => {
                     pb::core::inner_receipt::Kind::Groth16(inner.try_into()?)
                 }
+                InnerAssumptionReceipt::Groth16Bls(inner) => {
+                    pb::core::inner_receipt::Kind::Groth16Bls(inner.try_into()?)
+                }
             }),
         })
     }
@@ -726,6 +736,9 @@ impl TryFrom<pb::core::InnerReceipt> for InnerAssumptionReceipt {
                     Self::Composite(inner.try_into()?)
                 }
                 pb::core::inner_receipt::Kind::Groth16(inner) => Self::Groth16(inner.try_into()?),
+                pb::core::inner_receipt::Kind::Groth16Bls(inner) => {
+                    Self::Groth16Bls(inner.try_into()?)
+                }
                 pb::core::inner_receipt::Kind::Succinct(inner) => Self::Succinct(inner.try_into()?),
                 pb::core::inner_receipt::Kind::Fake(inner) => Self::Fake(inner.try_into()?),
             },
@@ -753,6 +766,9 @@ where
                 GenericReceipt::Groth16(inner) => {
                     pb::core::inner_receipt::Kind::Groth16(inner.try_into()?)
                 }
+                GenericReceipt::Groth16Bls(inner) => {
+                    pb::core::inner_receipt::Kind::Groth16Bls(inner.try_into()?)
+                }
             }),
         })
     }
@@ -771,6 +787,9 @@ where
                 .ok_or_else(|| malformed_err("InnerReceipt.kind"))?
             {
                 pb::core::inner_receipt::Kind::Groth16(inner) => Self::Groth16(inner.try_into()?),
+                pb::core::inner_receipt::Kind::Groth16Bls(inner) => {
+                    Self::Groth16Bls(inner.try_into()?)
+                }
                 pb::core::inner_receipt::Kind::Succinct(inner) => Self::Succinct(inner.try_into()?),
                 pb::core::inner_receipt::Kind::Fake(inner) => Self::Fake(inner.try_into()?),
                 pb::core::inner_receipt::Kind::Composite(_) => return Err(malformed_err(

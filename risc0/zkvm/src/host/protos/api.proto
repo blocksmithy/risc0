@@ -230,6 +230,7 @@ enum ReceiptKind {
   COMPOSITE = 0;
   SUCCINCT = 1;
   GROTH16 = 2;
+  GROTH16_BLS = 3;
 }
 
 message SessionInfo {

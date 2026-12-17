@@ -87,6 +87,9 @@ extern crate alloc;
 pub mod prove;
 mod types;
 mod verifier;
+/// BLS12-381 Groth16 verifier for the `identity_bls` recursion path.
+#[cfg(feature = "bls")]
+pub mod verify_bls;
 
 use alloc::vec::Vec;
 use core::str::FromStr;

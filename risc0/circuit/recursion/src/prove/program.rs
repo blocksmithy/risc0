@@ -103,3 +103,31 @@ impl Program {
         root
     }
 }
+
+#[cfg(test)]
+mod poseidon_bls_tests {
+    use risc0_zkp::core::hash::poseidon_bls::PoseidonBlsHashSuite;
+
+    use crate::{control_id::BLS_IDENTITY_CONTROL_ID, prove::zkr::get_zkr};
+
+    // Mirrors RECURSION_PO2 in risc0-zkvm (host/recursion/prove/mod.rs).
+    const RECURSION_PO2: usize = 18;
+
+    /// Regression KAT: the committed `BLS_IDENTITY_CONTROL_ID` constant must equal the value
+    /// derived from the `identity.zkr` program under the `poseidon_bls` hash suite. This is
+    /// the BLS-Fr analogue of `BN254_IDENTITY_CONTROL_ID`. Derivation is an NTT interpolate +
+    /// Merkle root (no proving). If `identity.zkr`, the hash suite, or its constants change,
+    /// this fails and the constant must be regenerated.
+    ///
+    /// Runs on both CPU and CUDA: `compute_control_id` builds the Merkle root via the HAL's
+    /// `hash_rows`/`hash_fold`, so under the `cuda` feature this doubles as a differential check
+    /// that the GPU `poseidon_bls` kernels reproduce the CPU-derived control id exactly.
+    #[test]
+    fn bls_identity_control_id_matches_constant() {
+        let program = get_zkr("identity.zkr", RECURSION_PO2).unwrap();
+        let id = program
+            .compute_control_id(PoseidonBlsHashSuite::new_suite())
+            .unwrap();
+        assert_eq!(id, BLS_IDENTITY_CONTROL_ID);
+    }
+}

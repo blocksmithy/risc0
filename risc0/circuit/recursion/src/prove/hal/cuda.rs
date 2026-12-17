@@ -29,8 +29,9 @@ use risc0_zkp::{
     },
     hal::{
         cuda::{
-            BufferImpl as CudaBuffer, CudaHal, CudaHalPoseidon2, CudaHalPoseidon254, CudaHalSha256,
-            CudaHash, CudaHashPoseidon2, CudaHashPoseidon254, CudaHashSha256,
+            BufferImpl as CudaBuffer, CudaHal, CudaHalPoseidon2, CudaHalPoseidon254,
+            CudaHalPoseidonBls, CudaHalSha256, CudaHash, CudaHashPoseidon2, CudaHashPoseidon254,
+            CudaHashPoseidonBls, CudaHashSha256,
         },
         AccumPreflight, Buffer, CircuitHal,
     },
@@ -47,6 +48,7 @@ use super::{CircuitAccumulator, CircuitWitnessGenerator};
 type CudaCircuitHalSha256 = CudaCircuitHal<CudaHashSha256>;
 type CudaCircuitHalPoseidon2 = CudaCircuitHal<CudaHashPoseidon2>;
 type CudaCircuitHalPoseidon254 = CudaCircuitHal<CudaHashPoseidon254>;
+type CudaCircuitHalPoseidonBls = CudaCircuitHal<CudaHashPoseidonBls>;
 
 struct CudaCircuitHal<CH: CudaHash> {
     _hal: Rc<CudaHal<CH>>, // retain a reference to ensure the context remains valid
@@ -194,6 +196,11 @@ pub(crate) fn recursion_prover(hashfn: &str) -> Result<Box<dyn RecursionProver>>
         "poseidon_254" => {
             let hal = Rc::new(CudaHalPoseidon254::new());
             let circuit_hal = Rc::new(CudaCircuitHalPoseidon254::new(hal.clone()));
+            Ok(Box::new(RecursionProverImpl::new(hal, circuit_hal)))
+        }
+        "poseidon_bls" => {
+            let hal = Rc::new(CudaHalPoseidonBls::new());
+            let circuit_hal = Rc::new(CudaCircuitHalPoseidonBls::new(hal.clone()));
             Ok(Box::new(RecursionProverImpl::new(hal, circuit_hal)))
         }
         "sha-256" => {

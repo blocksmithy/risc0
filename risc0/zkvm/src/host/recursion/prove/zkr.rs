@@ -14,7 +14,10 @@
 
 use anyhow::{anyhow, bail, Result};
 use risc0_circuit_recursion::{
-    control_id::{BN254_IDENTITY_CONTROL_ID, POSEIDON2_CONTROL_IDS, SHA256_CONTROL_IDS},
+    control_id::{
+        BLS_IDENTITY_CONTROL_ID, BN254_IDENTITY_CONTROL_ID, POSEIDON2_CONTROL_IDS,
+        SHA256_CONTROL_IDS,
+    },
     prove::Program,
 };
 use risc0_zkp::{core::digest::Digest, MAX_CYCLES_PO2, MIN_CYCLES_PO2};
@@ -26,6 +29,7 @@ fn get_zkr(name: &str, hashfn: &str) -> Result<(Program, Digest)> {
         "poseidon2" => &POSEIDON2_CONTROL_IDS,
         "sha-256" => &SHA256_CONTROL_IDS,
         "poseidon_254" => &[("identity.zkr", BN254_IDENTITY_CONTROL_ID)],
+        "poseidon_bls" => &[("identity.zkr", BLS_IDENTITY_CONTROL_ID)],
         _ => bail!("no control id found for {name} with {hashfn}"),
     };
 
