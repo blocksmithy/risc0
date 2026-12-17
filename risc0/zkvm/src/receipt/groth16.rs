@@ -314,7 +314,7 @@ mod tests {
         );
         assert_eq!(
             params.digest(),
-            digest!("ca4a421f7611680579db9532bd478e672b43c439216a41a7d37ce6e1df0e70b1")
+            digest!("ac6ad6455910d0eab800c69d900a0aa9be48fde8dbc5b5364b3c154e817808da")
         );
     }
 

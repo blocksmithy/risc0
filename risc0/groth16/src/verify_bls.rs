@@ -42,7 +42,7 @@ use sha2::{Digest, Sha256};
 /// (Phase-2 ceremony) VK must replace this before any non-dev use.
 ///
 /// This is the dev key of the gnark v0.16.5 circuit built on the risc0 v3.2.0 recursion tables
-/// (constraint system sha256 `d527a466dd913704d4744822dfae2605d52b3af2fbdb2c43178540d0ffa3f6de`),
+/// (constraint system sha256 `25c0cbfac0b766d9f55f9d966a9e5a8f8e6cb783c14943830ad81498771c8020`),
 /// and the VK of the fixed `testdata/bls` known-answer triple. Every `groth16bls setup --dev` draws
 /// fresh randomness, so other dev setups produce different keys.
 pub const DEV_VERIFYING_KEY: &[u8] = include_bytes!("../testdata/bls/vk.portable.bin");
